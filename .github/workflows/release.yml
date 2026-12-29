@@ -1,0 +1,71 @@
+name: Package Prism
+
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build and verify ZIP
+        run: |
+          bash -n scripts/package.sh
+          bash -n scripts/install.sh
+          version=0.1.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          scripts/package.sh 0.0.0
+          mv dist .smoke-baseline
+          scripts/package.sh "$version"
+          unzip -t dist/ctx-prism.zip
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Test clean systemd install and update
+        run: |
+          sudo env CTX_UI_PUBLIC_URL=http://127.0.0.1:8080 CTX_UI_LISTEN=http://127.0.0.1:8080 \
+            scripts/install.sh v0.0.0 .smoke-baseline
+          profiles=/var/lib/ctx-ui/extension-data/ctx-prism/profiles.db
+          sudo test -s "$profiles"
+          sudo sha256sum "$profiles" > "$RUNNER_TEMP/profiles.sha256"
+          sudo cp /etc/ctx-ui/ctx-ui.env "$RUNNER_TEMP/ctx-ui.env.before"
+          version=0.1.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          sudo scripts/install.sh "v$version" dist
+          sudo cmp "$RUNNER_TEMP/ctx-ui.env.before" /etc/ctx-ui/ctx-ui.env
+          sudo sha256sum --check "$RUNNER_TEMP/profiles.sha256"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-release
+          path: |
+            dist/ctx-prism.zip
+            dist/SHA256SUMS
+            scripts/install.sh
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: prism-release
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            dist/ctx-prism.zip dist/SHA256SUMS scripts/install.sh

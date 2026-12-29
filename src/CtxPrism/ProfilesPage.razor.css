@@ -1,0 +1,46 @@
+.profile-form {
+    display: grid;
+    gap: .5rem;
+    max-width: 32rem;
+}
+
+.profile-form input,
+.profile-form select {
+    min-width: 0;
+    width: 100%;
+}
+
+.profile-form button {
+    justify-self: start;
+}
+
+.profiles {
+    list-style: none;
+    padding: 0;
+}
+
+.profiles li {
+    padding-block: .75rem;
+    border-bottom: 1px solid currentColor;
+    overflow-wrap: anywhere;
+}
+
+.profiles dd {
+    margin: 0 0 .5rem;
+}
+
+.profile-form input,
+.profile-form select,
+.profile-form button,
+.profiles button {
+    border: 1px solid currentColor;
+    border-radius: .375rem;
+    padding: .5rem .75rem;
+    min-height: 2.5rem;
+    font: inherit;
+}
+
+.profile-form button:enabled,
+.profiles button:enabled {
+    cursor: pointer;
+}

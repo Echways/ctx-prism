@@ -1,0 +1,116 @@
+@page "/ctx-prism"
+@inject IPanelData PanelData
+@inject ProfileStore Profiles
+
+<PageHead Title="Prism" />
+
+@if (clients is null)
+{
+    <p role="status">Loading client profiles…</p>
+}
+else
+{
+    <div class="profile-form">
+        <label for="prism-issuer">Identity issuer</label>
+        <input id="prism-issuer" @bind="issuer" disabled="@busy" maxlength="512" />
+
+        <label for="prism-subject">Account subject</label>
+        <input id="prism-subject" @bind="subject" disabled="@busy" maxlength="512" />
+
+        <label for="prism-client">ctx-ui client</label>
+        <select id="prism-client" @bind="clientId" disabled="@busy">
+            <option value="">Select a client</option>
+            @foreach (var client in clients)
+            {
+                <option value="@client.Id">@client.Name (@client.Id)</option>
+            }
+        </select>
+
+        <button type="button" disabled="@busy" @onclick="BindAsync">Bind account</button>
+    </div>
+    <p role="status">@message</p>
+
+    @if (bindings.Count == 0)
+    {
+        <p>No accounts are bound.</p>
+    }
+    else
+    {
+        <ul class="profiles">
+            @foreach (var binding in bindings)
+            {
+                <li>
+                    <dl>
+                        <dt>Identity issuer</dt><dd>@binding.Issuer</dd>
+                        <dt>Account subject</dt><dd>@binding.Subject</dd>
+                        <dt>ctx-ui client</dt><dd>@binding.ClientId</dd>
+                    </dl>
+                    <button type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">Revoke binding</button>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private IReadOnlyList<ClientSummary>? clients;
+    private IReadOnlyList<ClientProfile> bindings = [];
+    private string issuer = "";
+    private string subject = "";
+    private Guid? clientId;
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        bindings = await Profiles.ListAsync();
+        clients = await PanelData.ClientsAsync();
+    }
+
+    private Task BindAsync()
+    {
+        if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512 ||
+            string.IsNullOrWhiteSpace(subject) || subject.Length > 512 || clientId is not Guid id)
+        {
+            message = "Enter an identity issuer, an account subject and a client.";
+            return Task.CompletedTask;
+        }
+
+        return UpdateAsync(async () =>
+        {
+            clients = await PanelData.ClientsAsync();
+            if (!clients.Any(client => client.Id == id))
+                return "The selected client no longer exists.";
+
+            if (!await Profiles.BindAsync(new ClientProfile(issuer, subject, id)))
+                return "This account already has a binding. Revoke it before binding it again.";
+
+            issuer = "";
+            subject = "";
+            clientId = null;
+            return "Account bound.";
+        });
+    }
+
+    private Task RevokeAsync(ClientProfile binding) => UpdateAsync(async () =>
+    {
+        return await Profiles.RevokeAsync(binding) ? "Binding revoked." : "This binding has already changed.";
+    });
+
+    private async Task UpdateAsync(Func<Task<string>> update)
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        try
+        {
+            message = await update();
+            bindings = await Profiles.ListAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
