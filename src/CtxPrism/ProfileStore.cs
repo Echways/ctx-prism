@@ -7,7 +7,7 @@ public sealed record ClientProfile(string Issuer, string Subject, Guid ClientId)
     internal Guid BindingId { get; init; } = Guid.NewGuid();
 }
 
-public sealed class ProfileStore(string databasePath)
+public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabinetBinding
 {
     private readonly string connectionString = new SqliteConnectionStringBuilder
     {
@@ -101,5 +101,23 @@ public sealed class ProfileStore(string databasePath)
         command.Parameters.AddWithValue("$subject", profile.Subject);
         command.Parameters.AddWithValue("$binding", profile.BindingId);
         return await command.ExecuteNonQueryAsync(ct) == 1;
+    }
+
+    public async Task<Guid?> ResolveAsync(
+        CtxUi.Extensions.CabinetIdentity identity,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT client_id
+            FROM profiles
+            WHERE issuer = $issuer AND subject = $subject;
+            """;
+        command.Parameters.AddWithValue("$issuer", identity.Issuer);
+        command.Parameters.AddWithValue("$subject", identity.Subject);
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        return result is null or DBNull ? null : Guid.Parse((string)result);
     }
 }

@@ -1,0 +1,107 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+
+@{
+    var profile = Cabinet.Profile;
+    var tokens = Antiforgery.GetAndStoreTokens(Http);
+}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Личный кабинет · Prism</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui, sans-serif }
+        header, main { width: min(46rem, 92%); margin: auto }
+        header, section, .row, dl div { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+        header { padding: 1.5rem 0; border-bottom: 1px solid #ccd5e2 }
+        strong { display: flex; align-items: center; gap: .55rem; font-size: 1.4rem; letter-spacing: -.04em }
+        button, a { color: #184db5; font: inherit; font-weight: 600; cursor: pointer }
+        button { border: 1px solid #bac9df; border-radius: .6rem; padding: .5rem 1rem; background: white }
+        button:hover { background: #e6efff }
+        section { margin: 2rem 0 1.5rem; flex-wrap: wrap }
+        h1, h2, p, dl, dd { margin: 0 }
+        h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere }
+        h2 { font-size: 1.1rem }
+        p, dt { color: #50627b }
+        .status { padding: .35rem .85rem; border-radius: 2rem; background: #ffebd4; color: #853b00; font-weight: 600 }
+        .Active { background: #d3f5e9; color: #076451 }
+        article { padding: clamp(1rem, 4vw, 2rem); background: white; border: 1px solid #dce3ee; border-radius: 1rem; font-variant-numeric: tabular-nums }
+        .row { flex-wrap: wrap }
+        b { font-size: 2rem; letter-spacing: -.03em }
+        progress { display: block; width: 100%; height: .85rem; accent-color: #235bcc; margin: .5rem 0 }
+        dl { margin: 1.5rem 0 }
+        dl div { border-top: 1px solid #dce3ee; padding: .9rem 0; flex-wrap: wrap; gap: .25rem 1rem }
+        dd { font-weight: 600 }
+        @@media (max-width: 28rem) { dl div { display: grid; gap: .1rem } }
+    </style>
+</head>
+<body>
+<header>
+    <strong>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="#2259ce" d="M16 1 32 29H0Z"/>
+            <path fill="#65e0cb" d="M16 1 20 21 0 29Z"/>
+            <path fill="#162f76" d="M0 29 20 21 32 29Z"/>
+        </svg>
+        Prism
+    </strong>
+    <form method="post" action="@(Http.Request.PathBase)/cabinet/logout?confirm=true">
+        <input type="hidden" name="@tokens.FormFieldName" value="@tokens.RequestToken" />
+        <button type="submit">Выйти</button>
+    </form>
+</header>
+<main>
+    <section>
+        <div>
+            <p>Личный кабинет</p>
+            <h1>@profile.Name</h1>
+        </div>
+        <span class="status @profile.Access">@Status(profile.Access)</span>
+    </section>
+    <article>
+        <div class="row">
+            <h2>Использовано запросов</h2>
+            <div><b>@Number(profile.UsedCalls)</b> @(profile.QuotaCalls is int quota ? $"из {Number(quota)}" : "без лимита")</div>
+        </div>
+        @if (profile.QuotaCalls is > 0)
+        {
+            <progress aria-label="Расход квоты" max="@profile.QuotaCalls" value="@Math.Clamp(profile.UsedCalls, 0, profile.QuotaCalls.Value)"></progress>
+        }
+        @if (profile.QuotaResetsAt is { } reset)
+        {
+            <p>Сброс счётчика @Date(reset)</p>
+        }
+        <dl>
+            <div><dt>Срок доступа</dt><dd>@(profile.ExpiresAt is { } end ? Date(end) : "Бессрочно")</dd></div>
+            <div><dt>Запросов в минуту</dt><dd>@Limit(profile.RatePerMinute)</dd></div>
+            <div><dt>Параллельных запросов</dt><dd>@Limit(profile.MaxConcurrency)</dd></div>
+            <div><dt>Устройств</dt><dd>@Limit(profile.MaxDevices)</dd></div>
+            <div><dt>Прямой ключ</dt><dd>@(profile.DirectKey ? "Разрешён" : "Отключён")</dd></div>
+        </dl>
+        <a href="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/">Обновить данные</a>
+    </article>
+</main>
+</body>
+</html>
+
+@code {
+    [Parameter, EditorRequired] public CabinetContext Cabinet { get; set; } = null!;
+    [CascadingParameter] public HttpContext Http { get; set; } = null!;
+
+    private static string Number(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("ru-RU"));
+    private static string Limit(int? value) => value is int n ? Number(n) : "Без лимита";
+    private static string Date(DateTimeOffset value) => value.UtcDateTime.ToString("dd.MM.yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
+    private static string Status(CabinetAccess access) => access switch
+    {
+        CabinetAccess.Active => "Доступ активен",
+        CabinetAccess.Disabled => "Доступ отключён",
+        CabinetAccess.Expired => "Срок доступа истёк",
+        CabinetAccess.Exhausted => "Квота исчерпана",
+        _ => "Статус неизвестен"
+    };
+}

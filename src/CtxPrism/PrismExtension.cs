@@ -8,9 +8,12 @@ public sealed class PrismExtension : IPanelExtension
     public void Register(ExtensionContext context)
     {
         context.Services.AddSingleton(new ProfileStore(Path.Combine(context.DataDirectory, "profiles.db")));
+        context.Services.AddSingleton<ICabinetBinding>(services => services.GetRequiredService<ProfileStore>());
         context.Services.AddScoped<IExtensionInitializer, ProfileInitializer>();
         context.Panel.AddSection<ProfilesPage>(() => "Prism");
     }
+
+    public void MapCabinet(CabinetRoutes routes) => routes.MapPage<CabinetPage>("/");
 
     private sealed class ProfileInitializer(ProfileStore profiles) : IExtensionInitializer
     {
