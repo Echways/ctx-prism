@@ -21,10 +21,11 @@ jobs:
           bash -n scripts/package.sh
           bash -n scripts/install.sh
           dotnet test tests/CtxPrism.Tests -c Release
-          version=0.1.0
+          version=$(dotnet msbuild src/CtxPrism/CtxPrism.csproj -getProperty:Version)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
           fi
+          echo "version=$version" >> "$GITHUB_ENV"
           scripts/package.sh "$version"
           unzip -t dist/ctx-prism.zip
           (cd dist && sha256sum --check SHA256SUMS)
@@ -47,10 +48,6 @@ jobs:
           cat scripts/install.sh | sudo bash
           test "$(sudo ctx-ui version)" = "$host_version"
           check_cabinet
-          version=0.1.0
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="${GITHUB_REF_NAME#v}"
-          fi
           sudo sha256sum --check "$RUNNER_TEMP/profiles.sha256"
           sudo python3 - "$profiles" <<'PY'
           import sqlite3, sys

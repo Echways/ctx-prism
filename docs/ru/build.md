@@ -6,7 +6,7 @@
 
 ```bash
 dotnet test tests/CtxPrism.Tests -c Release &&
-  scripts/package.sh 0.1.0 &&
+  scripts/package.sh &&
   (cd dist && sha256sum --check SHA256SUMS)
 ```
 

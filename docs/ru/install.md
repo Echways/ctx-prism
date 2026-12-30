@@ -29,7 +29,7 @@ curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install
 [Соберите ZIP](build.md), затем выполните команду из корня репозитория.
 
 ```bash
-sudo bash scripts/install.sh v0.1.0 dist
+sudo bash scripts/install.sh v0.1.2 dist
 ```
 
 ## Обновление и откат

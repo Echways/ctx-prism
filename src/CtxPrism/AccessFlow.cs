@@ -29,6 +29,9 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
     {
         var request = http.Request;
         var ct = http.RequestAborted;
+        if (HttpMethods.IsPost(request.Method) && !request.HasFormContentType)
+            return (null, null, Results.StatusCode(StatusCodes.Status415UnsupportedMediaType));
+
         var form = HttpMethods.IsPost(request.Method) ? await request.ReadFormAsync(ct) : null;
         string Field(string name) => form?[name].ToString().Trim() ?? "";
         var action = Field("action");
@@ -40,11 +43,13 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
         var proofKey = request.Cookies[ProofCookie];
         if (proof is null && emailEnabled && codes.Read(proofKey) is { } email)
             proof = new(EmailIssuer, email);
-        void Clear()
+        void Clear(bool keepInvitation = false)
         {
             codes.End(proofKey);
-            foreach (var name in new[] { ProofCookie, EmailCookie, SetupCookie, InviteCookie })
+            foreach (var name in new[] { ProofCookie, EmailCookie, SetupCookie })
                 http.Response.Cookies.Delete(name, Cookie());
+            if (!keepInvitation)
+                http.Response.Cookies.Delete(InviteCookie, Cookie());
         }
         var nickname = Field("nickname");
         LoginAccount? Find() => proof is null ? null : store.Find(proof);
@@ -63,7 +68,7 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
 
         if (action == "clear")
         {
-            Clear();
+            Clear(keepInvitation: true);
             return (null, null, Results.LocalRedirect(request.PathBase + Root));
         }
         if (action == "invite" && policy.Invitations && Field("invite").Length == 64 && Field("invite").All(Uri.IsHexDigit))

@@ -2,7 +2,7 @@
 
 [Русский](../ru/access.md) · [Documentation](README.md)
 
-Upgrade to a host with [ctx-ui cabinet extension login](https://github.com/Echways/ctx-ui/pull/86) before enabling these modes. ctx-ui 0.2.0 supports manual OIDC bindings only. Back up ctx-ui data, protection keys and `profiles.db` before upgrading. Prism migrates database version 1 to 2.
+These sign-in options require ctx-ui 0.2.1 or later. ctx-ui 0.2.0 supports manual OIDC bindings only. Back up ctx-ui data, protection keys and `profiles.db` before upgrading. Prism migrates database version 1 to 2.
 
 ## Sign-in options
 
