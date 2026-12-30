@@ -7,7 +7,7 @@ Give clients one link to check their access, quota usage and limits without aski
 
 **English** · [Русский](README.ru.md)
 
-[![Releases](https://img.shields.io/badge/GitHub-Releases-blue)](https://github.com/Echways/ctx-prism/releases)
+[![Releases](https://img.shields.io/github/v/release/Echways/ctx-prism)](https://github.com/Echways/ctx-prism/releases)
 [![CI](https://github.com/Echways/ctx-prism/actions/workflows/release.yml/badge.svg?event=pull_request)](https://github.com/Echways/ctx-prism/actions/workflows/release.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
@@ -21,16 +21,15 @@ Give clients one link to check their access, quota usage and limits without aski
 
 ## Installation
 
-The Prism installer enables the cabinet by default on Linux with systemd. It installs ctx-ui **0.2.0** if needed. Register an OIDC application with the callback `https://mcp.example.com/cabinet/callback`, replacing the host with your public HTTPS domain.
-
-From the repository root with .NET 10 installed, run
+Install the latest stable Prism on Linux with systemd. The same command works on a new server and on an existing ctx-ui installation.
 
 ```bash
-scripts/package.sh 0.1.0 &&
-  sudo bash scripts/install.sh v0.1.0 dist
+curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
 ```
 
-Enter the issuer, application ID and secret when prompted. See [Installation](docs/en/install.md) for release packages, prerequisites and upgrades.
+On a new server the installer sets up the latest stable ctx-ui first. It leaves an existing compatible ctx-ui at its current version. Run the same command again to update Prism.
+
+The cabinet is enabled by default. [Register an OIDC application](docs/en/configuration.md) with the callback `https://mcp.example.com/cabinet/callback` on your domain. The installer prompts for missing credentials and hides the secret. See [requirements and backups](docs/en/install.md).
 
 ## Quick start
 
