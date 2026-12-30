@@ -9,6 +9,7 @@ public sealed class PrismExtension : IPanelExtension
     {
         context.Services.AddSingleton(new ProfileStore(Path.Combine(context.DataDirectory, "profiles.db")));
         context.Services.AddSingleton<ICabinetBinding>(services => services.GetRequiredService<ProfileStore>());
+        context.Services.AddHttpClient<PrismUpdates>(client => client.Timeout = TimeSpan.FromSeconds(10));
         context.Services.AddScoped<IExtensionInitializer, ProfileInitializer>();
         context.Panel.AddSection<ProfilesPage>(() => "Prism");
     }

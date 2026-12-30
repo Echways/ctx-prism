@@ -18,6 +18,8 @@ curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install
 
 The installer verifies the ZIP checksum and manifest, configures the cabinet and restarts ctx-ui. Run `sudo ctx-ui extension list` and `sudo ctx-ui health`. Look for `ctx-prism` with status `ok`, then [link the first account](getting-started.md).
 
+To check the installed version, open **Prism** in the admin panel. **Check for updates** asks GitHub for the latest stable Prism release and links to its notes if a newer version is available. The check runs on demand and leaves Prism and ctx-ui unchanged. To update Prism, rerun the installer above.
+
 ## Specific release
 
 To pin Prism, download `install.sh` from the chosen [release](https://github.com/Echways/ctx-prism/releases) and run `sudo bash install.sh vX.Y.Z` with its exact tag. Without a tag the current installer selects the latest stable release.
