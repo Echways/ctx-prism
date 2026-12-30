@@ -1,6 +1,7 @@
 @using System.Globalization
 @using Microsoft.AspNetCore.Http
 @using Microsoft.AspNetCore.Antiforgery
+@inject CabinetLinks Links
 @inject IAntiforgery Antiforgery
 
 @{
@@ -37,6 +38,16 @@
         dl { margin: 1.5rem 0 }
         dl div { border-top: 1px solid #dce3ee; padding: .9rem 0; flex-wrap: wrap; gap: .25rem 1rem }
         dd { font-weight: 600 }
+        main { padding-bottom: 2rem; overflow-wrap: anywhere }
+        section > div { min-width: 0 }
+        article + article { margin-top: 1rem }
+        .hint { margin-bottom: 1rem; padding: 1rem; border-left: .25rem solid #b65b00; background: #fff6ea; color: #693700 }
+        .remaining { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap }
+        .remaining span { font-weight: 600; color: #172945 }
+        .links { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem }
+        details { border-top: 1px solid #dce3ee; margin-top: .8rem; padding-top: .8rem }
+        summary { cursor: pointer; font-weight: 600 }
+        details p, article h2 + p { margin-top: .5rem }
         @@media (max-width: 28rem) { dl div { display: grid; gap: .1rem } }
     </style>
 </head>
@@ -63,27 +74,74 @@
         </div>
         <span class="status @profile.Access">@Status(profile.Access)</span>
     </section>
+    @if (profile.Access != CabinetAccess.Active)
+    {
+        <p class="hint">@Advice(profile)</p>
+    }
     <article>
         <div class="row">
             <h2>Использовано запросов</h2>
-            <div><b>@Number(profile.UsedCalls)</b> @(profile.QuotaCalls is int quota ? $"из {Number(quota)}" : "без лимита")</div>
+            <div><b>@Number(profile.UsedCalls)</b> @(profile.QuotaCalls is int quota ? $"из {Number(quota)}" : "Без лимита")</div>
         </div>
         @if (profile.QuotaCalls is > 0)
         {
             <progress aria-label="Расход квоты" max="@profile.QuotaCalls" value="@Math.Clamp(profile.UsedCalls, 0, profile.QuotaCalls.Value)"></progress>
+            <p class="remaining">
+                <span>Осталось запросов — <output>@Number(profile.QuotaCalls.Value - Math.Clamp(profile.UsedCalls, 0, profile.QuotaCalls.Value))</output></span>
+                <span>@((int)Math.Clamp(100d * profile.UsedCalls / profile.QuotaCalls.Value, 0, 100))% использовано</span>
+            </p>
         }
         @if (profile.QuotaResetsAt is { } reset)
         {
             <p>Сброс счётчика @Date(reset)</p>
         }
+        else if (profile.QuotaCalls is > 0)
+        {
+            <p>Время сброса квоты не указано.</p>
+        }
         <dl>
             <div><dt>Срок доступа</dt><dd>@(profile.ExpiresAt is { } end ? Date(end) : "Бессрочно")</dd></div>
             <div><dt>Запросов в минуту</dt><dd>@Limit(profile.RatePerMinute)</dd></div>
             <div><dt>Параллельных запросов</dt><dd>@Limit(profile.MaxConcurrency)</dd></div>
-            <div><dt>Устройств</dt><dd>@Limit(profile.MaxDevices)</dd></div>
+            <div><dt>Лимит устройств</dt><dd>@Limit(profile.MaxDevices)</dd></div>
             <div><dt>Прямой ключ</dt><dd>@(profile.DirectKey ? "Разрешён" : "Отключён")</dd></div>
         </dl>
-        <a href="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/">Обновить данные</a>
+        <div class="row">
+            <p>Данные на @Date(DateTimeOffset.UtcNow)</p>
+            <a href="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/">Обновить данные</a>
+        </div>
+    </article>
+    <article>
+        <h2>Подключение и помощь</h2>
+        <p>Адрес сервера MCP и способ входа уточните у оператора. Адрес этого кабинета для подключения не подходит.</p>
+        <div class="links">
+            @if (Links.Setup is { } setup)
+            {
+                <a href="@setup" rel="noreferrer">Как подключиться</a>
+            }
+            @if (Links.Support is { } support)
+            {
+                <a href="@support" rel="noreferrer">Связаться с поддержкой</a>
+            }
+            @if (Links.Renewal is { } renewal)
+            {
+                <a href="@renewal" rel="noreferrer">Продлить доступ</a>
+            }
+        </div>
+        <details>
+            <summary>Почему запросы не проходят?</summary>
+            <p>Обновите данные и проверьте статус доступа. Если достигнут минутный лимит, подождите минуту. Если слишком много запросов выполняется одновременно, дождитесь их завершения.</p>
+            <p>Если проблема осталась, сообщите оператору имя клиента, время ошибки в UTC и её текст. Удалите из сообщения ключи, пароли и токены.</p>
+        </details>
+        <details>
+            <summary>Как сменить устройство или ключ?</summary>
+            <p>Лимит устройств показывает, сколько устройств можно подключить. Чтобы отвязать старое устройство или заменить потерянный ключ, обратитесь к оператору.</p>
+            <p>@(profile.DirectKey ? "Прямой ключ разрешён. Храните его в секрете." : "Прямой ключ отключён. Уточните у оператора доступный способ входа.")</p>
+        </details>
+        <details>
+            <summary>Как сменить аккаунт или восстановить вход?</summary>
+            <p>Нажмите «Выйти», затем выйдите из учётной записи у провайдера. Там же можно восстановить пароль. Для привязки другой учётной записи обратитесь к оператору.</p>
+        </details>
     </article>
 </main>
 </body>
@@ -96,6 +154,17 @@
     private static string Number(long value) => value.ToString("N0", CultureInfo.GetCultureInfo("ru-RU"));
     private static string Limit(int? value) => value is int n ? Number(n) : "Без лимита";
     private static string Date(DateTimeOffset value) => value.UtcDateTime.ToString("dd.MM.yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
+    private static string Advice(CabinetProfile profile) => profile.Access switch
+    {
+        CabinetAccess.Disabled => "Обратитесь к оператору, чтобы выяснить причину отключения и восстановить доступ.",
+        CabinetAccess.Expired => "Для продления доступа обратитесь к оператору. После продления обновите данные.",
+        CabinetAccess.Exhausted when profile.QuotaResetsAt is { } reset && reset > DateTimeOffset.UtcNow &&
+            (profile.ExpiresAt is null || reset < profile.ExpiresAt) =>
+            "Дождитесь сброса квоты или попросите оператора увеличить лимит.",
+        CabinetAccess.Exhausted => "Обратитесь к оператору, чтобы пополнить квоту или изменить лимит.",
+        _ => "Обновите данные. Если статус не изменится, обратитесь к оператору."
+    };
+
     private static string Status(CabinetAccess access) => access switch
     {
         CabinetAccess.Active => "Доступ активен",

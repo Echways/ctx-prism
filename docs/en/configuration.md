@@ -23,3 +23,15 @@ Use plain single-line values without surrounding quotes, backslashes or leading 
 The installer adds `CtxUi__Cabinet__Enabled=true` to `/etc/ctx-ui/ctx-ui.env` by default. Existing values take precedence, including an explicit `false`. For manual ZIP installation, set all four keys yourself. Keep the file owned by `root:ctx-ui` with mode `0640`.
 
 To rotate the secret or disable the cabinet, edit the existing entry with `sudoedit /etc/ctx-ui/ctx-ui.env` and run `sudo systemctl restart ctx-ui`. Setting `CtxUi__Cabinet__Enabled=false` preserves bindings. Use one cabinet binding provider per ctx-ui instance.
+
+## Cabinet links
+
+To offer setup instructions, support or renewal, add the relevant lines to `/etc/ctx-ui/ctx-ui.env`. Replace the examples with your public HTTPS addresses and run `sudo systemctl restart ctx-ui`.
+
+```ini
+PRISM_SETUP_URL=https://example.org/connect
+PRISM_SUPPORT_URL=https://example.org/help
+PRISM_RENEWAL_URL=https://example.org/renew
+```
+
+All links are optional and shared by every client. Keep tokens and personal data out of URLs. The `SetupUrl`, `SupportUrl` and `RenewalUrl` values in the `CtxUi:Extensions:ctx-prism` section take precedence over these environment variables. Sign in to verify the links. Missing and non-HTTPS URLs stay hidden.
