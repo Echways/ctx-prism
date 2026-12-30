@@ -2,7 +2,7 @@
 
 ## Кабинет
 
-[Настройка и проверка кабинета](cabinet.md). Контракт кабинета вошёл в [ctx-ui #51](https://github.com/Echways/ctx-ui/pull/51). [ctx-ui v0.2.0](https://github.com/Echways/ctx-ui/releases/tag/v0.2.0) включает поддержку выхода из HTML-формы [#79](https://github.com/Echways/ctx-ui/pull/79) и исправление зависимости SDK [#80](https://github.com/Echways/ctx-ui/pull/80). Enfilade обслуживает панель оператора. Кабинет использует серверный рендеринг Razor.
+[Настройка и проверка кабинета](../ru/cabinet.md). Контракт кабинета вошёл в [ctx-ui #51](https://github.com/Echways/ctx-ui/pull/51). [ctx-ui v0.2.0](https://github.com/Echways/ctx-ui/releases/tag/v0.2.0) включает поддержку выхода из HTML-формы [#79](https://github.com/Echways/ctx-ui/pull/79) и исправление зависимости SDK [#80](https://github.com/Echways/ctx-ui/pull/80). Enfilade обслуживает панель оператора. Кабинет использует серверный рендеринг Razor.
 
 ## Оплата
 

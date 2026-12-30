@@ -33,7 +33,13 @@ jobs:
       - name: Test clean systemd install and update
         run: |
           sudo env CTX_UI_PUBLIC_URL=http://127.0.0.1:8080 CTX_UI_LISTEN=http://127.0.0.1:8080 \
+            PRISM_OIDC_ISSUER=https://id.example.org PRISM_OIDC_CLIENT_ID=prism PRISM_OIDC_CLIENT_SECRET=ci-only \
             scripts/install.sh v0.0.0 .smoke-baseline
+          check_cabinet() {
+            sudo grep -qx 'CtxUi__Cabinet__Enabled=true' /etc/ctx-ui/ctx-ui.env
+            test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/cabinet/extensions/ctx-prism/)" = 401
+          }
+          check_cabinet
           profiles=/var/lib/ctx-ui/extension-data/ctx-prism/profiles.db
           sudo test -s "$profiles"
           sudo sha256sum "$profiles" > "$RUNNER_TEMP/profiles.sha256"
@@ -43,8 +49,12 @@ jobs:
             version="${GITHUB_REF_NAME#v}"
           fi
           sudo scripts/install.sh "v$version" dist
+          check_cabinet
           sudo cmp "$RUNNER_TEMP/ctx-ui.env.before" /etc/ctx-ui/ctx-ui.env
           sudo sha256sum --check "$RUNNER_TEMP/profiles.sha256"
+          sudo sed -i 's/^CtxUi__Cabinet__Enabled=true$/CtxUi__Cabinet__Enabled=false/' /etc/ctx-ui/ctx-ui.env
+          sudo scripts/install.sh "v$version" dist
+          sudo grep -qx 'CtxUi__Cabinet__Enabled=false' /etc/ctx-ui/ctx-ui.env
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
