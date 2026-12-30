@@ -11,6 +11,10 @@ Open `https://mcp.example.com/cabinet/extensions/ctx-prism/` on the domain your 
 - The details show expiry, requests per minute, concurrent requests, devices and direct key access. Select **Обновить данные** to refresh.
 - **Выйти** ends your local cabinet session. Sign out of your identity provider too on shared devices.
 
+## Setup and help
+
+The usage bar shows remaining requests and the percentage used. The timestamp at the bottom of the card shows when the page loaded. Expand a question under **Подключение и помощь** for help. Operators can [add links](configuration.md) to setup instructions, support and renewal. The operator handles renewals.
+
 ## Revoke or replace a binding
 
 In **Prism**, verify the issuer, subject and client UUID. Click **Revoke binding**. An open page retains its contents until refreshed. The next protected request returns HTTP 403. Revoke the old binding before linking that account to another client. To block MCP access, disable the gateway client separately.
