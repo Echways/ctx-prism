@@ -10,12 +10,13 @@
 }
 else
 {
-    <div class="profile-form">
+    <h2>Bind an account</h2>
+    <form class="profile-form" @onsubmit="BindAsync" @onsubmit:preventDefault>
         <label for="prism-issuer">Identity issuer</label>
-        <input id="prism-issuer" @bind="issuer" disabled="@busy" maxlength="512" />
+        <input id="prism-issuer" @bind="issuer" disabled="@busy" maxlength="512" spellcheck="false" autocapitalize="off" />
 
         <label for="prism-subject">Account subject</label>
-        <input id="prism-subject" @bind="subject" disabled="@busy" maxlength="512" />
+        <input id="prism-subject" @bind="subject" disabled="@busy" maxlength="512" spellcheck="false" autocapitalize="off" />
 
         <label for="prism-client">ctx-ui client</label>
         <select id="prism-client" @bind="clientId" disabled="@busy">
@@ -26,10 +27,15 @@ else
             }
         </select>
 
-        <button type="button" disabled="@busy" @onclick="BindAsync">Bind account</button>
-    </div>
+        <button class="btn-k pigment" type="submit" disabled="@(busy || clients.Count == 0)">Bind account</button>
+    </form>
+    @if (clients.Count == 0)
+    {
+        <p>Create a ctx-ui client before binding an account.</p>
+    }
     <p role="status">@message</p>
 
+    <h2>Bound accounts (@bindings.Count)</h2>
     @if (bindings.Count == 0)
     {
         <p>No accounts are bound.</p>
@@ -39,13 +45,13 @@ else
         <ul class="profiles">
             @foreach (var binding in bindings)
             {
-                <li>
+                <li @key="binding.BindingId">
                     <dl>
                         <dt>Identity issuer</dt><dd>@binding.Issuer</dd>
                         <dt>Account subject</dt><dd>@binding.Subject</dd>
-                        <dt>ctx-ui client</dt><dd>@binding.ClientId</dd>
+                        <dt>ctx-ui client</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, "Missing client") <small>@binding.ClientId</small></dd>
                     </dl>
-                    <button type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">Revoke binding</button>
+                    <button class="btn-k" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">Revoke binding</button>
                 </li>
             }
         </ul>
@@ -54,6 +60,7 @@ else
 
 @code {
     private IReadOnlyList<ClientSummary>? clients;
+    private Dictionary<Guid, string> clientNames = [];
     private IReadOnlyList<ClientProfile> bindings = [];
     private string issuer = "";
     private string subject = "";
@@ -64,7 +71,13 @@ else
     protected override async Task OnInitializedAsync()
     {
         bindings = await Profiles.ListAsync();
+        await LoadClientsAsync();
+    }
+
+    private async Task LoadClientsAsync()
+    {
         clients = await PanelData.ClientsAsync();
+        clientNames = clients.ToDictionary(client => client.Id, client => client.Name);
     }
 
     private Task BindAsync()
@@ -78,9 +91,12 @@ else
 
         return UpdateAsync(async () =>
         {
-            clients = await PanelData.ClientsAsync();
-            if (!clients.Any(client => client.Id == id))
+            await LoadClientsAsync();
+            if (!clientNames.ContainsKey(id))
+            {
+                clientId = null;
                 return "The selected client no longer exists.";
+            }
 
             if (!await Profiles.BindAsync(new ClientProfile(issuer, subject, id)))
                 return "This account already has a binding. Revoke it before binding it again.";

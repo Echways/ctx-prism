@@ -32,12 +32,13 @@ public sealed class ProfileStoreTests
             Assert.Null(await store.ResolveAsync(new CabinetIdentity("issuer", "ALICE"), ct));
             Assert.Null(await store.ResolveAsync(new CabinetIdentity("Issuer", "alice"), ct));
 
-            Assert.True(await store.RevokeAsync(first));
+            var snapshot = (await store.ListAsync()).Single(p => p.Subject == first.Subject);
+            Assert.True(await store.RevokeAsync(snapshot));
             Assert.Null(await store.ResolveAsync(alice, ct));
 
-            var replacement = new ClientProfile(first.Issuer, first.Subject, first.ClientId);
+            var replacement = snapshot with { };
             Assert.True(await store.BindAsync(replacement));
-            Assert.False(await store.RevokeAsync(first));
+            Assert.False(await store.RevokeAsync(snapshot));
             Assert.Equal(replacement.ClientId, await store.ResolveAsync(alice, ct));
 
             var reopened = new ProfileStore(path);
