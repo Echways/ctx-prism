@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ctx_version=0.1.16
+ctx_version=0.2.0
 ctx=/usr/local/bin/ctx-ui
 ctx_base="https://github.com/Echways/ctx-ui/releases/download/v$ctx_version"
 prism_base=https://github.com/Echways/ctx-prism/releases/download
@@ -55,7 +55,8 @@ fi
     [[ "$checksum" =~ ^[0-9a-f]{64}$ && "$name" == ctx-prism.zip && -z "$extra" ]] || fail "invalid checksum file"
     printf '%s  ctx-prism.zip\n' "$checksum" | sha256sum --check --status || fail "ZIP checksum mismatch"
     unzip -p ctx-prism.zip extension.json |
-        jq -e --arg version "${tag#v}" '.id == "ctx-prism" and .api == "3.0" and .version == $version'         >/dev/null || fail "unexpected extension manifest"
+        jq -e --arg version "${tag#v}" '.id == "ctx-prism" and .api == "3.2" and .version == $version' \
+            >/dev/null || fail "unexpected extension manifest"
 )
 
 if [[ ! -x "$ctx" ]]; then
