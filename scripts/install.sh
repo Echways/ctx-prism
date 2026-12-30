@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
+# Parse the entire installer before running it when streamed from curl.
+{
 set +x
 set -euo pipefail
 export -n PRISM_OIDC_ISSUER PRISM_OIDC_CLIENT_ID PRISM_OIDC_CLIENT_SECRET
 
-ctx_version=0.2.0
 ctx=/usr/local/bin/ctx-ui
-ctx_base="https://github.com/Echways/ctx-ui/releases/download/v$ctx_version"
 prism_base=https://github.com/Echways/ctx-prism/releases/download
 
 fail() {
@@ -13,14 +13,28 @@ fail() {
     exit 1
 }
 
+latest_tag() {
+    local releases="https://github.com/Echways/$1/releases" url tag
+    url=$(curl -fsSIL --proto '=https' --max-time 30 --retry 2 -o /dev/null -w '%{url_effective}' "$releases/latest") ||
+        fail "could not resolve the latest $1 release"
+    tag="${url#"$releases/tag/"}"
+    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "unexpected $1 release URL"
+    echo "$tag"
+}
+
 if [[ "${1:-}" == --help ]]; then
-    echo "Usage: sudo bash install.sh vX.Y.Z [local-release-directory]"
+    echo "Usage: sudo bash install.sh [latest | vX.Y.Z [local-release-directory]]"
+    echo "Defaults to latest Prism. Installs latest ctx-ui only on a new host."
     echo "Cabinet setup prompts for PRISM_OIDC_ISSUER, PRISM_OIDC_CLIENT_ID and PRISM_OIDC_CLIENT_SECRET when missing."
     exit 0
 fi
 
-tag="${1:-}"
-[[ $# -le 2 && "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "expected a Prism release tag vX.Y.Z"
+tag="${1-latest}"
+if [[ "$tag" == latest ]]; then
+    (( $# <= 1 )) || fail "local packages require an explicit vX.Y.Z tag"
+else
+    [[ $# -le 2 && "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "expected latest or a Prism release tag vX.Y.Z"
+fi
 [[ "$EUID" -eq 0 ]] || fail "run as root"
 [[ -d /run/systemd/system ]] || fail "systemd is required"
 
@@ -31,15 +45,24 @@ done
 check_ctx_version() {
     local installed
     installed="$("$ctx" version)" || fail "could not read the installed ctx-ui version"
-    [[ "$installed" == "$ctx_version" ]] || fail "ctx-ui $installed is incompatible, expected $ctx_version"
+    [[ "$installed" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "unexpected ctx-ui version"
+    [[ "$(printf '%s\n' 0.2.0 "$installed" | sort -V | head -n 1)" == 0.2.0 ]] ||
+        fail "ctx-ui $installed lacks cabinet support. Update ctx-ui to 0.2.0 or newer first."
+    ctx_version="$installed"
 }
 
 if [[ -x "$ctx" ]]; then
     check_ctx_version
+    echo "Using installed ctx-ui $ctx_version"
 elif command -v ctx-ui >/dev/null || [[ -e "$ctx" || -e /opt/ctx-ui || -e /etc/ctx-ui ||
     -e /var/lib/ctx-ui || -e /etc/systemd/system/ctx-ui.service ]]; then
     fail "an existing ctx-ui installation could not be identified as the official systemd installation"
 fi
+
+if [[ "$tag" == latest ]]; then
+    tag=$(latest_tag ctx-prism)
+fi
+echo "Installing ctx-prism $tag"
 
 work="$(mktemp -d /run/ctx-prism.XXXXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
@@ -63,8 +86,11 @@ fi
 )
 
 if [[ ! -x "$ctx" ]]; then
+    ctx_tag=$(latest_tag ctx-ui)
+    ctx_base="https://github.com/Echways/ctx-ui/releases/download/$ctx_tag"
+    echo "Installing ctx-ui $ctx_tag"
     curl -fsSL --max-time 60 -o "$work/ctx-ui-install.sh" "$ctx_base/install.sh"
-    CTX_UI_DOWNLOAD_URL="$ctx_base" bash "$work/ctx-ui-install.sh" --version "$ctx_version"
+    CTX_UI_DOWNLOAD_URL="$ctx_base" bash "$work/ctx-ui-install.sh" --version "${ctx_tag#v}" < /dev/null
 fi
 
 # Serialize with the official ctx-ui update and service commands.
@@ -95,12 +121,12 @@ setting() {
         value="${cabinet[$key]}"
     else
         value="${!input:-}"
-        if [[ -z "$value" && -t 0 ]]; then
+        if [[ -z "$value" ]] && (: < /dev/tty) 2>/dev/null; then
             if [[ "$1" == ClientSecret ]]; then
-                read -rs -p "OIDC client secret: " value || fail "missing $input"
+                read -rs -p "OIDC client secret: " value < /dev/tty || fail "missing $input"
                 echo >&2
             else
-                read -r -p "OIDC $1: " value || fail "missing $input"
+                read -r -p "OIDC $1: " value < /dev/tty || fail "missing $input"
             fi
         fi
         additions+=("$name=$value")
@@ -163,9 +189,13 @@ recover() {
 systemctl restart ctx-ui || recover "restart failed"
 for ((attempt = 0; attempt < 30; attempt++)); do
     if systemctl is-active --quiet ctx-ui && "$ctx" health; then
-        echo "ctx-prism $tag installed"
+        echo "ctx-prism $tag installed on ctx-ui $ctx_version"
+        if [[ "${enabled,,}" == true ]]; then
+            echo "Bind an account in Prism, then open /cabinet/extensions/ctx-prism/ on your HTTPS domain."
+        fi
         exit 0
     fi
     sleep 1
 done
 recover "ctx-ui failed its health check"
+}
