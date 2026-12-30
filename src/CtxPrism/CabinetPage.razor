@@ -48,6 +48,13 @@
         details { border-top: 1px solid #dce3ee; margin-top: .8rem; padding-top: .8rem }
         summary { cursor: pointer; font-weight: 600 }
         details p, article h2 + p { margin-top: .5rem }
+        #activity { border: 0; margin: 0; padding: 0 }
+        #activity-body > div { overflow-x: auto; margin-top: 1.25rem; max-height: 23rem }
+        table { border-collapse: collapse; min-width: 100%; font-size: .9rem }
+        th, td { padding: .65rem; text-align: left; border-bottom: 1px solid #dce3ee; min-width: 6rem }
+        th { overflow-wrap: normal; position: sticky; top: 0; background: #f3f6fa }
+        td:first-child { min-width: 7.5rem }
+        h3 { margin: 0 0 .75rem; font-size: 1rem }
         @@media (max-width: 28rem) { dl div { display: grid; gap: .1rem } }
     </style>
 </head>
@@ -110,6 +117,15 @@
             <p>Данные на @Date(DateTimeOffset.UtcNow)</p>
             <a href="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/">Обновить данные</a>
         </div>
+    </article>
+    <article>
+        <details id="activity" data-url="@(Http.Request.PathBase)/cabinet/activity">
+            <summary>История запросов и устройства</summary>
+            <p>До 50 последних вызовов и статистика за 7 дней по UTC. Данные общие для всех аккаунтов этого клиента.</p>
+            <div id="activity-body" aria-live="polite">Загрузка…</div>
+            <noscript>Для просмотра истории включите JavaScript.</noscript>
+        </details>
+        <script type="module" src="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/activity.js"></script>
     </article>
     <article>
         <h2>Подключение и помощь</h2>
