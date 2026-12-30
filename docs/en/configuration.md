@@ -2,6 +2,8 @@
 
 [English](../en/configuration.md) · [Русский](../ru/configuration.md) · [Documentation](README.md)
 
+See [registration, connected providers, email and second-factor recovery](access.md) for additional sign-in options.
+
 ## Before installation
 
 Serve ctx-ui over HTTPS. Forward `/cabinet/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy. Register a confidential OpenID Connect application for the authorization code flow. Set the exact redirect URI on your public domain to `https://mcp.example.com/cabinet/callback`.

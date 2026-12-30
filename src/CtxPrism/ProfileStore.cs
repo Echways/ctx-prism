@@ -4,10 +4,11 @@ namespace CtxPrism;
 
 public sealed record ClientProfile(string Issuer, string Subject, Guid ClientId)
 {
+    public string? Nickname { get; init; }
     internal Guid BindingId { get; init; }
 }
 
-public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabinetBinding
+public sealed partial class ProfileStore(string databasePath) : CtxUi.Extensions.ICabinetBinding
 {
     private readonly string connectionString = new SqliteConnectionStringBuilder
     {
@@ -40,9 +41,16 @@ public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabine
                 await command.ExecuteNonQueryAsync(ct);
                 break;
             case 1:
+            case 2:
                 break;
             default:
                 throw new InvalidOperationException($"Unsupported Prism database version {version}.");
+        }
+
+        if (version < 2)
+        {
+            command.CommandText = AccessSchema;
+            await command.ExecuteNonQueryAsync(ct);
         }
 
         await transaction.CommitAsync(ct);
@@ -54,7 +62,7 @@ public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabine
         await connection.OpenAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT issuer, subject, client_id, binding_id
+            SELECT issuer, subject, client_id, binding_id, nickname
             FROM profiles
             ORDER BY issuer, subject;
             """;
@@ -64,7 +72,8 @@ public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabine
         {
             profiles.Add(new ClientProfile(reader.GetString(0), reader.GetString(1), reader.GetGuid(2))
             {
-                BindingId = reader.GetGuid(3)
+                BindingId = reader.GetGuid(3),
+                Nickname = reader.IsDBNull(4) ? null : reader.GetString(4)
             });
         }
 

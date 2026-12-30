@@ -8,6 +8,8 @@
     <CtxUiExtensionName>Prism</CtxUiExtensionName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Otp.NET" Version="1.4.1" />
+    <InternalsVisibleTo Include="CtxPrism.Tests" />
     <EmbeddedResource Include="activity.js" LogicalName="CtxPrism.activity.js" />
     <PackageReference Include="CtxUi.Extensions" Version="[0.2.0]" />
   </ItemGroup>
