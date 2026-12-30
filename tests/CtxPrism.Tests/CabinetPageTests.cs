@@ -49,6 +49,8 @@ public sealed class CabinetPageTests
             Assert.DoesNotContain("Осталось запросов", rendered);
         Assert.Contains("Без лимита", rendered);
         Assert.Contains("/base/cabinet/extensions/ctx-prism/", body);
+        Assert.Contains("/base/cabinet/activity", body);
+        Assert.Contains("/base/cabinet/extensions/ctx-prism/activity.js", body);
         Assert.Contains("https://example.org/setup", body);
         Assert.DoesNotContain("javascript:", body);
         Assert.DoesNotContain("Продлить доступ</a>", rendered);

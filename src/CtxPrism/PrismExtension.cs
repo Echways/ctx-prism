@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using CtxUi.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,7 +19,12 @@ public sealed class PrismExtension : IPanelExtension
         context.Panel.AddSection<ProfilesPage>(() => "Prism");
     }
 
-    public void MapCabinet(CabinetRoutes routes) => routes.MapPage<CabinetPage>("/");
+    public void MapCabinet(CabinetRoutes routes)
+    {
+        routes.MapPage<CabinetPage>("/");
+        routes.MapGet("/activity.js", (_, _) => Task.FromResult(Results.Stream(
+            typeof(PrismExtension).Assembly.GetManifestResourceStream("CtxPrism.activity.js")!, "text/javascript")));
+    }
 
     private sealed class ProfileInitializer(ProfileStore profiles) : IExtensionInitializer
     {
