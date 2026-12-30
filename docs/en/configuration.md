@@ -1,0 +1,25 @@
+# Configuration
+
+[English](../en/configuration.md) · [Русский](../ru/configuration.md) · [Documentation](README.md)
+
+## Before installation
+
+Serve ctx-ui over HTTPS. Forward `/cabinet/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy. Register a confidential OpenID Connect application for the authorization code flow. Set the exact redirect URI on your public domain to `https://mcp.example.com/cabinet/callback`.
+
+## Installer inputs
+
+The installer prompts for missing values and hides the secret as you type. For unattended setup, inject these variables into the root process through your secret manager. Keep secrets out of command arguments, shell history and Git.
+
+| Installer variable | Stored setting | Value |
+| --- | --- | --- |
+| `PRISM_OIDC_ISSUER` | `CtxUi__Cabinet__Issuer` | Exact HTTPS issuer, e.g. `https://id.example.org` |
+| `PRISM_OIDC_CLIENT_ID` | `CtxUi__Cabinet__ClientId` | OIDC application ID |
+| `PRISM_OIDC_CLIENT_SECRET` | `CtxUi__Cabinet__ClientSecret` | Application secret |
+
+Use plain single-line values without surrounding quotes, backslashes or leading or trailing whitespace. Without a terminal, missing required values stop Prism setup. A newly installed ctx-ui service may already be running.
+
+## Changing settings
+
+The installer adds `CtxUi__Cabinet__Enabled=true` to `/etc/ctx-ui/ctx-ui.env` by default. Existing values take precedence, including an explicit `false`. For manual ZIP installation, set all four keys yourself. Keep the file owned by `root:ctx-ui` with mode `0640`.
+
+To rotate the secret or disable the cabinet, edit the existing entry with `sudoedit /etc/ctx-ui/ctx-ui.env` and run `sudo systemctl restart ctx-ui`. Setting `CtxUi__Cabinet__Enabled=false` preserves bindings. Use one cabinet binding provider per ctx-ui instance.

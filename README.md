@@ -1,44 +1,54 @@
+<div align="center">
+
 # ctx-prism
 
-Prism — расширение ctx-ui с личным кабинетом и разделом управления привязками. Клиент открывает `/cabinet/extensions/ctx-prism/` и видит свой статус, расход запросов, дату сброса, срок доступа и лимиты. Оператор управляет привязками в разделе **Prism** административной панели.
+**A personal account page for [ctx-ui](https://github.com/Echways/ctx-ui) clients.**
+Give clients one link to check their access, quota usage and limits without asking an operator.
 
-Кабинет выключен по умолчанию. [Настройка входа, границы доступа и проверка](docs/cabinet.md). [Зависимости релиза и планы по оплате](docs/upstream.md).
+**English** · [Русский](README.ru.md)
 
-## Совместимость
+[![Releases](https://img.shields.io/badge/GitHub-Releases-blue)](https://github.com/Echways/ctx-prism/releases)
+[![CI](https://github.com/Echways/ctx-prism/actions/workflows/release.yml/badge.svg?event=pull_request)](https://github.com/Echways/ctx-prism/actions/workflows/release.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-[Локальная сборка и проверка ZIP](docs/cabinet.md#локальная-сборка).
+</div>
 
-| Компонент | Версия |
+## Why Prism
+
+- **For clients.** Sign in with an existing OpenID Connect account. Check usage, reset time, expiry and device limits on one page.
+- **For operators.** Link an account to a gateway client in the **Prism** panel. Revoke cabinet access without changing the client’s MCP key.
+- **One URL for everyone.** ctx-ui checks the signed-in identity on every request. The link contains no token or client ID.
+
+## Installation
+
+The Prism installer enables the cabinet by default on Linux with systemd. It installs ctx-ui **0.2.0** if needed. Register an OIDC application with the callback `https://mcp.example.com/cabinet/callback`, replacing the host with your public HTTPS domain.
+
+From the repository root with .NET 10 installed, run
+
+```bash
+scripts/package.sh 0.1.0 &&
+  sudo bash scripts/install.sh v0.1.0 dist
+```
+
+Enter the issuer, application ID and secret when prompted. See [Installation](docs/en/install.md) for release packages, prerequisites and upgrades.
+
+## Quick start
+
+1. Open **Prism** in the ctx-ui admin panel. Choose a gateway client.
+2. Enter the provider’s exact `iss` and the user’s `sub` for this application. Click **Bind account**.
+3. Share `https://mcp.example.com/cabinet/extensions/ctx-prism/` on your domain. The client signs in and checks their name and limits.
+
+## [Documentation](docs/en/README.md)
+
+| | |
 | --- | --- |
-| ctx-ui на Linux с systemd | `v0.2.0` |
-| API расширений ctx-ui | `3.2` |
-| NuGet-пакет `CtxUi.Extensions` | `0.2.0` |
-| SDK для сборки | .NET 10 |
+| [Getting started](docs/en/getting-started.md) | Connect the first account and verify access |
+| [Installation](docs/en/install.md) | Install, update, back up and remove Prism |
+| [Configuration](docs/en/configuration.md) | HTTPS, OpenID Connect and systemd settings |
+| [Client cabinet](docs/en/cabinet.md) | Check usage, sign out and revoke a binding |
+| [Troubleshooting](docs/en/troubleshooting.md) | Diagnose installation and sign-in errors |
+| [Build from source](docs/en/build.md) | Test, package and verify the ZIP |
 
-## Установка и обновление
+## License
 
-После публикации релиза выполните на Linux с systemd. Установите `curl`, `unzip`, `jq` и `flock`, если их ещё нет.
-
-```bash
-tag=v0.1.0
-curl -fsSLo /tmp/ctx-prism-install.sh "https://github.com/Echways/ctx-prism/releases/download/$tag/install.sh" &&
-  sudo bash /tmp/ctx-prism-install.sh "$tag"
-```
-
-При чистой установке сценарий запускает официальный установщик ctx-ui. Адреса можно задать переменными `CTX_UI_PUBLIC_URL` и `CTX_UI_LISTEN` в окружении установщика. На существующей установке сценарий проверяет версию перед заменой ZIP. Для обновления укажите тег нового релиза. Данные Prism при штатной установке остаются в каталоге данных расширений ctx-ui. В стандартной конфигурации база находится в `/var/lib/ctx-ui/extension-data/ctx-prism/profiles.db`.
-
-Для проверки выполните `sudo ctx-ui extension list` и `sudo ctx-ui health`. Если учётной записи администратора ещё нет, создайте её штатной командой `sudo ctx-ui admin add <логин>` и откройте адрес панели, который она выведет.
-
-## Восстановление
-
-Перед обновлением сохраните предыдущий тег или ZIP. Для резервной копии базы остановите службу и скопируйте весь каталог данных Prism, затем запустите службу. Если после обновления служба не запускается, посмотрите `sudo journalctl -u ctx-ui -n 100` и повторно выполните установку с предыдущим тегом. Для локальных файлов передайте второй аргумент с путём к каталогу, содержащему ZIP и его `SHA256SUMS`. Если предыдущая версия не поддерживает новую схему базы, восстановите копию каталога данных при остановленной службе и проверьте состояние после запуска. При неудачной первой установке удалите расширение командой `sudo ctx-ui extension remove ctx-prism` и перезапустите службу. Команда удаления без `--purge` сохраняет данные.
-
-## Сборка после публикации SDK
-
-```bash
-dotnet test tests/CtxPrism.Tests -c Release
-scripts/package.sh 0.1.0
-(cd dist && sha256sum --check SHA256SUMS)
-```
-
-GitHub Actions собирает ZIP на pull request и по тегам `vX.Y.Z`. Перед публикацией workflow выполняет чистую установку и обновление на Linux с systemd. Релиз содержит `ctx-prism.zip`, `SHA256SUMS` и `install.sh`.
+[GPL-3.0](LICENSE)
