@@ -1,8 +1,21 @@
 @page "/ctx-prism"
+@using Enfilade.Layout
+@using MudBlazor
+@inject PrismUpdates Updates
+@inject IDialogService Dialogs
+@inject Microsoft.Extensions.Options.IOptions<EnfiladeOptions> Options
 @inject IPanelData PanelData
 @inject ProfileStore Profiles
 
-<PageHead Title="Prism" />
+<PageHead Title="Prism">
+    <Summary>Prism v@(PrismUpdates.CurrentVersion)</Summary>
+    <Actions>
+        @if (Options.Value.CheckForUpdates)
+        {
+            <button type="button" class="btn-k" disabled="@checking" @onclick="CheckAsync">Check for updates</button>
+        }
+    </Actions>
+</PageHead>
 
 @if (clients is null)
 {
@@ -67,6 +80,29 @@ else
     private Guid? clientId;
     private string? message;
     private bool busy;
+    private bool checking;
+
+    private async Task CheckAsync()
+    {
+        if (checking)
+            return;
+
+        checking = true;
+        try
+        {
+            var parameters = new DialogParameters<VersionDialog>
+            {
+                { dialog => dialog.CurrentVersion, PrismUpdates.CurrentVersion },
+                { dialog => dialog.Updates, Updates }
+            };
+            var dialog = await Dialogs.ShowAsync<VersionDialog>("Prism", parameters);
+            await dialog.Result;
+        }
+        finally
+        {
+            checking = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
