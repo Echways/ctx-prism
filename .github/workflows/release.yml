@@ -25,8 +25,6 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
           fi
-          scripts/package.sh 0.0.0
-          mv dist .smoke-baseline
           scripts/package.sh "$version"
           unzip -t dist/ctx-prism.zip
           (cd dist && sha256sum --check SHA256SUMS)
@@ -34,7 +32,7 @@ jobs:
         run: |
           sudo env CTX_UI_PUBLIC_URL=http://127.0.0.1:8080 CTX_UI_LISTEN=http://127.0.0.1:8080 \
             PRISM_OIDC_ISSUER=https://id.example.org PRISM_OIDC_CLIENT_ID=prism PRISM_OIDC_CLIENT_SECRET=ci-only \
-            scripts/install.sh v0.0.0 .smoke-baseline
+            bash < scripts/install.sh
           check_cabinet() {
             sudo grep -qx 'CtxUi__Cabinet__Enabled=true' /etc/ctx-ui/ctx-ui.env
             test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/cabinet/extensions/ctx-prism/)" = 401
@@ -44,6 +42,11 @@ jobs:
           sudo test -s "$profiles"
           sudo sha256sum "$profiles" > "$RUNNER_TEMP/profiles.sha256"
           sudo cp /etc/ctx-ui/ctx-ui.env "$RUNNER_TEMP/ctx-ui.env.before"
+          host_version=$(sudo ctx-ui version)
+          sudo ctx-ui extension remove ctx-prism
+          cat scripts/install.sh | sudo bash
+          test "$(sudo ctx-ui version)" = "$host_version"
+          check_cabinet
           version=0.1.0
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"

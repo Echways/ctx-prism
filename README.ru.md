@@ -7,7 +7,7 @@
 
 [English](README.md) · **Русский**
 
-[![Releases](https://img.shields.io/badge/GitHub-Releases-blue)](https://github.com/Echways/ctx-prism/releases)
+[![Releases](https://img.shields.io/github/v/release/Echways/ctx-prism)](https://github.com/Echways/ctx-prism/releases)
 [![CI](https://github.com/Echways/ctx-prism/actions/workflows/release.yml/badge.svg?event=pull_request)](https://github.com/Echways/ctx-prism/actions/workflows/release.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
@@ -21,16 +21,15 @@
 
 ## Установка
 
-Установщик Prism по умолчанию включает кабинет в Linux с systemd. Если ctx-ui ещё нет, он установит версию **0.2.0**. Зарегистрируйте приложение OIDC с адресом возврата `https://mcp.example.com/cabinet/callback`. Замените домен на свой публичный HTTPS-адрес.
-
-Для сборки нужен .NET 10. Из корня репозитория выполните команды ниже.
+Установите последнюю стабильную версию Prism в Linux с systemd. Команда одна и для нового сервера, и для сервера с установленным ctx-ui.
 
 ```bash
-scripts/package.sh 0.1.0 &&
-  sudo bash scripts/install.sh v0.1.0 dist
+curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
 ```
 
-Когда установщик запросит данные, введите адрес провайдера (issuer), идентификатор приложения и секрет. Требования, установка из релиза и обновление описаны в [руководстве по установке](docs/ru/install.md).
+На новом сервере установщик сначала поставит последнюю стабильную версию ctx-ui. Если совместимый ctx-ui уже есть, его версия останется прежней. Для обновления Prism повторите команду.
+
+Кабинет включается по умолчанию. [Зарегистрируйте приложение OIDC](docs/ru/configuration.md) с адресом возврата `https://mcp.example.com/cabinet/callback` на своём домене. Установщик запросит недостающие данные и скроет секрет при вводе. См. [требования и резервное копирование](docs/ru/install.md).
 
 ## Быстрый старт
 

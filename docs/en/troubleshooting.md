@@ -4,7 +4,7 @@
 
 ## Prism is missing or not loading
 
-Check that the installed ctx-ui version is exactly `0.2.0`.
+Check that the installed ctx-ui version is `0.2.0` or newer and supports extension API 3.2.
 
 ```sh
 sudo ctx-ui version
