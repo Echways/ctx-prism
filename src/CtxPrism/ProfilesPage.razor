@@ -23,6 +23,7 @@
 }
 else
 {
+    <RegistrationSettings Clients="clients" />
     <h2>Bind an account</h2>
     <form class="profile-form" @onsubmit="BindAsync" @onsubmit:preventDefault>
         <label for="prism-issuer">Identity issuer</label>
@@ -60,6 +61,10 @@ else
             {
                 <li @key="binding.BindingId">
                     <dl>
+                        @if (binding.Nickname is not null)
+                        {
+                            <dt>Nickname</dt><dd>@binding.Nickname</dd>
+                        }
                         <dt>Identity issuer</dt><dd>@binding.Issuer</dd>
                         <dt>Account subject</dt><dd>@binding.Subject</dd>
                         <dt>ctx-ui client</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, "Missing client") <small>@binding.ClientId</small></dd>

@@ -1,0 +1,158 @@
+@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    var token = Antiforgery.GetAndStoreTokens(Http);
+    var root = Http.Request.PathBase + "/cabinet/access";
+}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Вход в Prism</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui,sans-serif }
+        main { margin: 5vh auto; width: min(94%, 30rem); padding: clamp(1rem, 5vw, 2rem); background: white; border-radius: 1.25rem; border: 1px solid #dce3ee }
+        strong { color: #2259ce; font-size: 1.3rem }
+        h1 { font-size: 1.65rem; line-height: 1.2; margin: 1rem 0 }
+        p { color: #50627b }
+        a, button, input, code { border: 1px solid #bac9df; border-radius: .6rem; padding: .7rem; display: block; width: 100%; margin: .55rem 0; font: inherit }
+        button, a { text-align: center; text-decoration: none; font-weight: 600; cursor: pointer; color: #184db5; background: white }
+        button.primary { color: white; background: #2259ce }
+        label { display: block; margin-top: 1rem }
+        input[type=checkbox] { width: auto; display: inline }
+        code { font-family: monospace; overflow-wrap: anywhere; user-select: all }
+        details { margin-top: 1.5rem }
+        summary { cursor: pointer; color: #184db5 }
+        [role=alert] { color: #9c3511 }
+    </style>
+</head>
+<body>
+<main>
+    <strong>▲ Prism</strong>
+    <h1>@(Recovery is not null ? "Сохраните резервный код" : Setup is not null ? "Настройка второго фактора" :
+        Verified && !Registered ? "Создание профиля" : "Вход в кабинет")</h1>
+    @if (Error is not null)
+    {
+        <p role="alert">@Error</p>
+    }
+    @if (Invitation && !Registered)
+    {
+        <p>Вы входите по приглашению. Подтвердите аккаунт, чтобы получить доступ к подготовленному профилю.</p>
+    }
+    <form method="post" action="@root">
+        <input type="hidden" name="@token.FormFieldName" value="@token.RequestToken" />
+        @if (Recovery is not null)
+        {
+            <p>Храните этот код отдельно от телефона. Он показывается один раз. После входа с ним потребуется снова настроить второй фактор.</p>
+            <code>@Recovery</code>
+            <button type="submit" class="primary" name="action" value="restart">Код сохранён. Войти заново</button>
+        }
+        else if (Setup is not null)
+        {
+            <p>Добавьте в приложение-аутентификатор ключ для временных кодов TOTP. Введите полученные шесть цифр.</p>
+            <code>@Setup</code>
+            <label>Код приложения<input name="factor" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>
+            <button type="submit" class="primary" name="action" value="enable">Включить защиту</button>
+        }
+        else if (Verified)
+        {
+            @if (Registered || Open || Invitation)
+            {
+                @if (!Registered)
+                {
+                    <label>Ник<input name="nickname" autocomplete="nickname" maxlength="48" value="@Nickname" required /></label>
+                }
+                @if (HasFactor)
+                {
+                    <label>Код приложения или резервный код<input name="factor" autocomplete="one-time-code" maxlength="32" required /></label>
+                }
+                else
+                {
+                    <label><input type="checkbox" name="setup" value="yes" /> Настроить второй фактор через приложение</label>
+                }
+                <button class="primary" type="submit" name="action" value="continue">@(Registered ? "Войти" : "Зарегистрироваться")</button>
+            }
+            else
+            {
+                <p>Для нового профиля потребуется приглашение администратора.</p>
+            }
+            <button type="submit" name="action" value="@(EmailProof ? "clear" : "restart")" formnovalidate>Сменить аккаунт</button>
+        }
+        else
+        {
+            @if (Open)
+            {
+                <p>При первом входе вы сможете создать отдельный профиль.</p>
+            }
+            @foreach (var provider in Providers)
+            {
+                <a href="@(root + "/provider/" + provider.Key)">Продолжить через @provider.Value</a>
+            }
+            @if (EmailEnabled)
+            {
+                @if (Waiting)
+                {
+                    <label>Код из письма<input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required /></label>
+                    <input type="hidden" name="nickname" value="@Nickname" />
+                    <p>Код действует 10 минут. Проверьте также папку «Спам».</p>
+                    <button class="primary" type="submit" name="action" value="email">Подтвердить почту</button>
+                    <button type="submit" name="action" value="clear" formnovalidate>Другой адрес или новый код</button>
+                }
+                else
+                {
+                    <label>Электронная почта<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+                    @if (Open || Invitation)
+                    {
+                        <label>Ник для регистрации<input name="nickname" autocomplete="nickname" maxlength="48" /></label>
+                    }
+                    <button class="primary" type="submit" name="action" value="send">Получить код</button>
+                }
+            }
+            else if (Providers.Count == 0)
+            {
+                <p>Нет доступных способов входа. Обратитесь к администратору.</p>
+            }
+        }
+    </form>
+    <details>
+        <summary>Не получается войти?</summary>
+        <p>Выберите тот же способ входа, что при регистрации. Пароль восстанавливается на сайте провайдера. Для входа по почте запросите новый код.</p>
+        <p>При потере телефона введите резервный код вместо кода приложения. Если нет и его, обратитесь к администратору для проверки личности.</p>
+    </details>
+    <form method="post" action="@root" id="invite" hidden>
+        <input type="hidden" name="@token.FormFieldName" value="@token.RequestToken" />
+        <input type="hidden" name="action" value="invite" />
+        <input type="hidden" name="invite" />
+    </form>
+    <script>
+        const match = /^#invite=([A-F0-9]{64})$/.exec(location.hash);
+        if (match) {
+            history.replaceState(null, "", location.pathname);
+            const form = document.getElementById("invite");
+            form.elements.namedItem("invite").value = match[1];
+            form.submit();
+        }
+    </script>
+</main>
+</body>
+</html>
+
+@code {
+    [CascadingParameter] public HttpContext Http { get; set; } = null!;
+    [Parameter] public IReadOnlyDictionary<string,string> Providers { get; set; } = null!;
+    [Parameter] public bool EmailEnabled { get; set; }
+    [Parameter] public bool EmailProof { get; set; }
+    [Parameter] public bool Waiting { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public bool Invitation { get; set; }
+    [Parameter] public bool Verified { get; set; }
+    [Parameter] public bool Registered { get; set; }
+    [Parameter] public bool HasFactor { get; set; }
+    [Parameter] public string? Nickname { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Setup { get; set; }
+    [Parameter] public string? Recovery { get; set; }
+}

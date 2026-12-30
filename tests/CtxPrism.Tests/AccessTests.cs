@@ -1,0 +1,123 @@
+using CtxUi.Extensions;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace CtxPrism.Tests;
+
+public sealed class AccessTests : IDisposable
+{
+    private readonly string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db");
+    private readonly CabinetIdentity identity = new("https://id.example.org", "alice");
+
+    private async Task<ProfileStore> OpenAsync()
+    {
+        var store = new ProfileStore(path);
+        await store.InitializeAsync();
+        return store;
+    }
+
+    [Fact]
+    public async Task Templates_are_opt_in_and_revocation_prevents_another_free_account()
+    {
+        var store = await OpenAsync();
+        var template = Guid.NewGuid();
+        var client = Guid.NewGuid();
+        var issued = 0;
+        Task<Guid?> Create(Guid id, string name, CancellationToken ct)
+        {
+            Assert.Equal(template, id);
+            Assert.StartsWith("Alice · ", name);
+            issued++;
+            return Task.FromResult<Guid?>(client);
+        }
+
+        Task<bool> Register() => store.RegisterAsync(identity, "Alice", null, Create, default);
+        Assert.False(await Register());
+        Assert.Throws<ArgumentException>(() => store.Configure(new(true, false, false, null)));
+        store.Configure(new(true, false, false, template));
+        Assert.False(await store.RegisterAsync(new(AccessFlow.EmailIssuer, "user@example.org"), "Alice", null, Create, default));
+        Assert.True(await Register());
+        Assert.False(await Register());
+        Assert.Equal(client, await store.ResolveAsync(identity, default));
+        Assert.True(await store.RevokeAsync(Assert.Single(await store.ListAsync())));
+        Assert.False(await Register());
+        Assert.Equal(1, issued);
+    }
+
+    [Fact]
+    public async Task Invitation_is_single_use_replaced_and_never_falls_back_to_public_registration()
+    {
+        var store = await OpenAsync();
+        var client = Guid.NewGuid();
+        store.Configure(new(true, true, true, Guid.NewGuid()));
+        var old = store.Invite(client);
+        var token = store.Invite(client);
+        Task<bool> Join(string invite, string subject) => store.RegisterAsync(new(identity.Issuer, subject),
+            "Guest", invite, (_, _, _) => throw new InvalidOperationException(), default);
+        Assert.False(await Join(old, "alice"));
+        Assert.True(await Join(token, "alice"));
+        Assert.False(await Join(token, "bob"));
+        Assert.Equal(client, await store.ResolveAsync(identity, default));
+        var pending = store.Invite(client);
+        store.Configure(new(false, false, false, null));
+        store.Configure(new(false, false, true, null));
+        Assert.False(await Join(pending, "bob"));
+    }
+
+    [Fact]
+    public async Task New_factor_rotates_sessions_and_recovery_and_time_steps_are_single_use()
+    {
+        var store = await OpenAsync();
+        await store.BindAsync(new(identity.Issuer, identity.Subject, Guid.NewGuid()));
+        var original = store.Find(identity)!;
+        Assert.True(store.EnableFactor(original.Stamp, "sealed", ProfileStore.Digest("recovery"), 20));
+        var current = (await OpenAsync()).Find(identity)!;
+        Assert.NotEqual(original.Stamp, current.Stamp);
+        Assert.False(store.UseStep(current.Stamp, 20));
+        Assert.True(store.UseStep(current.Stamp, 21));
+        Assert.False(store.UseStep(current.Stamp, 21));
+        Assert.False(store.Recover(current.Stamp, "wrong"));
+        Assert.True(store.Recover(current.Stamp, "recovery"));
+        Assert.False(store.Recover(current.Stamp, "recovery"));
+        Assert.NotEqual(current.Stamp, store.Find(identity)!.Stamp);
+        Assert.Null(store.Find(identity)!.Factor);
+    }
+
+    [Fact]
+    public async Task Email_challenges_are_isolated_and_attempts_and_resends_are_limited()
+    {
+        var sender = new Sender();
+        using var codes = new EmailCodes(sender);
+        Assert.Null(await codes.SendAsync("a@example.org,b@example.org", default));
+        var first = await codes.SendAsync("Alice@example.org", default);
+        Assert.NotNull(first);
+        Assert.Null(await codes.SendAsync("alice@example.org", default));
+        Assert.Null(codes.Verify("unknown", sender.Code));
+        Assert.Equal("alice@example.org", codes.Verify(first, sender.Code));
+        Assert.Null(codes.Verify(first, sender.Code));
+        var second = await codes.SendAsync("b@example.org", default);
+        Assert.NotNull(second);
+        for (var i = 0; i < 5; i++)
+            Assert.Null(codes.Verify(second, "bad"));
+        Assert.Null(codes.Verify(second, sender.Code));
+    }
+
+    private sealed class Sender : ICodeSender
+    {
+        public bool Ready => true;
+        public string Code { get; private set; } = "";
+
+        public Task SendAsync(string address, string code, CancellationToken ct)
+        {
+            Code = code;
+            return Task.CompletedTask;
+        }
+    }
+
+    public void Dispose()
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString());
+        SqliteConnection.ClearPool(connection);
+        File.Delete(path);
+    }
+}

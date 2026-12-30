@@ -1,0 +1,102 @@
+@inject ProfileStore Store
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+@inject EmailCodes Codes
+@using Microsoft.Extensions.DependencyInjection
+
+@if (available)
+{
+    <h2>Registration and sign-in</h2>
+    <div class="settings">
+        <p>Existing accounts can use their connected providers. Manual binding remains available.</p>
+        <label><input type="checkbox" @bind="open" /> Allow self-registration</label>
+        @if (open)
+        {
+            <label for="template">Template for new clients</label>
+            <select id="template" @bind="template">
+                <option value="">Select a template</option>
+                @foreach (var client in Clients)
+                {
+                    <option value="@client.Id">@client.Name (@client.Id)</option>
+                }
+            </select>
+            <p>Each account gets a new client with the template’s inbounds, limits, access policy and expiry date. Use a dedicated template with a limited quota.</p>
+        }
+        <label><input type="checkbox" @bind="email" /> Email codes without OIDC</label>
+        @if (!Codes.Ready)
+        {
+            <p>Set PRISM_SMTP_HOST and PRISM_SMTP_FROM to enable email delivery.</p>
+        }
+        <label><input type="checkbox" @bind="invitations" /> Allow one-time invitations</label>
+        <button type="button" class="btn-k pigment" @onclick="Save">Save registration settings</button>
+        <p role="status">@status</p>
+        @if (saved.Invitations)
+        {
+            <label for="invite-client">Invite to an existing client</label>
+            <select id="invite-client" @bind="inviteClient" @bind:after="Clear">
+                <option value="">Select a client</option>
+                @foreach (var client in Clients)
+                {
+                    <option value="@client.Id">@client.Name (@client.Id)</option>
+                }
+            </select>
+            <p>The recipient will see this client’s history. Send the link privately. A new link replaces the previous one and expires in 24 hours.</p>
+            <button type="button" class="btn-k" disabled="@(inviteClient is null)" @onclick="Issue">Create invitation</button>
+            @if (link is not null)
+            {
+                <label for="invite-link">Private invitation</label>
+                <input id="invite-link" readonly value="@link" />
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ClientSummary> Clients { get; set; } = [];
+    private bool available, open, email, invitations;
+    private RegistrationPolicy saved = null!;
+    private Guid? template, inviteClient;
+    private string? status, link;
+
+    protected override void OnInitialized()
+    {
+        available = Services.GetKeyedService<Func<Guid,string,CancellationToken,Task<Guid?>>>(AccessFlow.Key) is not null;
+        saved = Store.Policy();
+        (open, email, invitations, template) = saved;
+    }
+
+    private void Save()
+    {
+        if (open && !Clients.Any(c => c.Id == template))
+        {
+            status = "Select a template client.";
+            return;
+        }
+        if (email && !Codes.Ready)
+        {
+            status = "Configure SMTP before enabling email codes.";
+            return;
+        }
+        saved = new(open, email, invitations, template);
+        Store.Configure(saved);
+        Clear();
+        status = "Registration settings saved.";
+    }
+
+    private void Clear() => link = null;
+
+    private void Issue()
+    {
+        if (inviteClient is not Guid id || !Clients.Any(c => c.Id == id))
+            return;
+        try
+        {
+            var origin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            link = $"{origin}/cabinet/access#invite={Store.Invite(id)}";
+        }
+        catch (InvalidOperationException)
+        {
+            status = "Invitations are disabled. Refresh the page.";
+        }
+    }
+}

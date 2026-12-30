@@ -13,6 +13,8 @@ Give clients one link to check their access, quota usage and limits without aski
 
 </div>
 
+[Registration, provider sign-in, email codes and second-factor recovery](docs/en/access.md)
+
 ## Why Prism
 
 - **For clients.** Sign in with an existing OpenID Connect account. Check usage, reset time, expiry and device limits on one page.

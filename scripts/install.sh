@@ -25,6 +25,7 @@ latest_tag() {
 if [[ "${1:-}" == --help ]]; then
     echo "Usage: sudo bash install.sh [latest | vX.Y.Z [local-release-directory]]"
     echo "Defaults to latest Prism. Installs latest ctx-ui only on a new host."
+    echo "Set PRISM_EXTENSION_LOGIN=true for a compatible host with extension login and no dedicated OIDC client."
     echo "Cabinet setup prompts for PRISM_OIDC_ISSUER, PRISM_OIDC_CLIENT_ID and PRISM_OIDC_CLIENT_SECRET when missing."
     exit 0
 fi
@@ -104,7 +105,7 @@ settings=/etc/ctx-ui/ctx-ui.env
 declare -A cabinet=()
 while IFS= read -r line || [[ -n "$line" ]]; do
     case "${line,,}" in
-        ctxui__cabinet__enabled=*|ctxui__cabinet__issuer=*|ctxui__cabinet__clientid=*|ctxui__cabinet__clientsecret=*)
+        ctxui__cabinet__extensionlogin=*|ctxui__cabinet__enabled=*|ctxui__cabinet__issuer=*|ctxui__cabinet__clientid=*|ctxui__cabinet__clientsecret=*)
             key="${line%%=*}"
             key="${key,,}"
             [[ ! -v cabinet[$key] ]] || fail "duplicate $key in $settings"
@@ -143,9 +144,15 @@ setting() {
 enabled="${cabinet[ctxui__cabinet__enabled]-true}"
 case "${enabled,,}" in
     true)
-        setting Issuer ISSUER
-        setting ClientId CLIENT_ID
-        setting ClientSecret CLIENT_SECRET
+        login="${cabinet[ctxui__cabinet__extensionlogin]-${PRISM_EXTENSION_LOGIN:-false}}"
+        [[ "${login,,}" == true || "${login,,}" == false ]] || fail "invalid extension login setting"
+        if [[ "${login,,}" == true ]]; then
+            [[ -v cabinet[ctxui__cabinet__extensionlogin] ]] || additions+=("CtxUi__Cabinet__ExtensionLogin=true")
+        else
+            setting Issuer ISSUER
+            setting ClientId CLIENT_ID
+            setting ClientSecret CLIENT_SECRET
+        fi
         [[ -v cabinet[ctxui__cabinet__enabled] ]] || additions+=("CtxUi__Cabinet__Enabled=true")
         ;;
     false) echo "Cabinet explicitly disabled in $settings" ;;
