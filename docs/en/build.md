@@ -6,7 +6,7 @@ Use the .NET 10 SDK and Bash. The project pins `CtxUi.Extensions` 0.2.0 from NuG
 
 ```bash
 dotnet test tests/CtxPrism.Tests -c Release &&
-  scripts/package.sh 0.1.0 &&
+  scripts/package.sh &&
   (cd dist && sha256sum --check SHA256SUMS)
 ```
 

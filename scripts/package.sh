@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-version="${1:-0.1.0}"
+version="${1:-$(dotnet msbuild src/CtxPrism/CtxPrism.csproj -getProperty:Version)}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a version in X.Y.Z format" >&2; exit 1; }
 
 work="$(mktemp -d)"

@@ -1,4 +1,6 @@
 using CtxUi.Extensions;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -100,6 +102,27 @@ public sealed class AccessTests : IDisposable
         for (var i = 0; i < 5; i++)
             Assert.Null(codes.Verify(second, "bad"));
         Assert.Null(codes.Verify(second, sender.Code));
+    }
+
+    [Fact]
+    public async Task Email_retry_clears_the_challenge_but_keeps_the_invitation()
+    {
+        using var codes = new EmailCodes(new Sender());
+        var flow = new AccessFlow(await OpenAsync(), codes, new EphemeralDataProtectionProvider());
+        var http = new DefaultHttpContext();
+        http.Request.Method = HttpMethods.Post;
+        http.Request.ContentType = "application/json";
+        var providers = new Dictionary<string, string>();
+        var (_, _, invalid) = await flow.HandleAsync(http, null, providers);
+        Assert.Equal(415, Assert.IsAssignableFrom<IStatusCodeHttpResult>(invalid).StatusCode);
+
+        http.Request.ContentType = "application/x-www-form-urlencoded";
+        http.Request.Headers.Cookie = "__Secure-Prism.Invite=token; __Secure-Prism.Email=challenge";
+        http.Request.Form = new FormCollection(new() { ["action"] = "clear" });
+        var (_, _, redirect) = await flow.HandleAsync(http, null, providers);
+        Assert.Equal("/cabinet/access", Assert.IsAssignableFrom<Microsoft.AspNetCore.Http.HttpResults.RedirectHttpResult>(redirect).Url);
+        Assert.Contains(http.Response.Headers.SetCookie, value => value!.StartsWith("__Secure-Prism.Email="));
+        Assert.DoesNotContain(http.Response.Headers.SetCookie, value => value!.StartsWith("__Secure-Prism.Invite="));
     }
 
     private sealed class Sender : ICodeSender

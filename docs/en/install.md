@@ -29,7 +29,7 @@ To pin Prism, download `install.sh` from the chosen [release](https://github.com
 Follow [Build from source](build.md), then run this from the repository root.
 
 ```bash
-sudo bash scripts/install.sh v0.1.0 dist
+sudo bash scripts/install.sh v0.1.2 dist
 ```
 
 ## Update and rollback
