@@ -4,7 +4,7 @@ namespace CtxPrism;
 
 public sealed record ClientProfile(string Issuer, string Subject, Guid ClientId)
 {
-    internal Guid BindingId { get; init; } = Guid.NewGuid();
+    internal Guid BindingId { get; init; }
 }
 
 public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabinetBinding
@@ -84,10 +84,11 @@ public sealed class ProfileStore(string databasePath) : CtxUi.Extensions.ICabine
         command.Parameters.AddWithValue("$issuer", profile.Issuer);
         command.Parameters.AddWithValue("$subject", profile.Subject);
         command.Parameters.AddWithValue("$client", profile.ClientId);
-        command.Parameters.AddWithValue("$binding", profile.BindingId);
+        command.Parameters.AddWithValue("$binding", Guid.NewGuid());
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 
+    /// <summary>Revoke only the binding captured by ListAsync.</summary>
     public async Task<bool> RevokeAsync(ClientProfile profile, CancellationToken ct = default)
     {
         await using var connection = new SqliteConnection(connectionString);
