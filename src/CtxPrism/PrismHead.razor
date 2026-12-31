@@ -10,14 +10,14 @@
             <span role="status">
                 @if (update?.ReleaseNotes is { IsAbsoluteUri: true, Scheme: "https" } notes)
                 {
-                    <a href="@notes" target="_blank" rel="noopener noreferrer">@T("New release", "Новая версия") @update.Version</a>
+                    <a class="link" href="@notes" target="_blank" rel="noopener noreferrer">@T("New release", "Новая версия") @update.Version</a>
                 }
                 else
                 {
                     @status
                     @if (failed)
                     {
-                        <a href="https://github.com/Echways/ctx-prism/releases/latest" target="_blank" rel="noopener noreferrer">@T("View on GitHub", "Открыть на GitHub")</a>
+                        <br /><a class="link" href="https://github.com/Echways/ctx-prism/releases/latest" target="_blank" rel="noopener noreferrer">@T("View on GitHub", "Открыть на GitHub")</a>
                     }
                 }
             </span>
