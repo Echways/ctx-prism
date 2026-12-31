@@ -62,6 +62,7 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
             var current = Find();
             return (null, null, new RazorComponentResult<AccessPage>(new
             {
+                EmailAddress = action == "send" && !waiting ? Field("email") : null,
                 Providers = providers, EmailEnabled = emailEnabled, EmailProof = proof?.Issuer == EmailIssuer, Waiting = waiting, Nickname = nickname,
                 Verified = proof is not null, Registered = current is not null,
                 HasFactor = current?.Factor is not null,

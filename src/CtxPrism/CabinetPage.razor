@@ -31,25 +31,52 @@
         section { margin: clamp(32px, 6vw, 64px) 0 32px }
         section > div { min-width: 0 }
         h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 300; line-height: 1.15; letter-spacing: -.04em; margin-top: 8px }
-        h2, summary { font-size: 18px; font-weight: 500 }
+        h2 { font-size: 18px; font-weight: 500 }
         p, dt, small, .status, th { color: var(--mist) }
         .status, p, dt { font-size: 14px }
         .status::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ochre); margin-right: 7px }
         .Active::before { background: var(--glow) }
         article { padding: 28px 0; border-top: 1px solid var(--rule) }
-        b { font-size: 28px; font-weight: 400; letter-spacing: -.03em }
-        progress { display: block; width: 100%; height: 8px; accent-color: var(--glow); margin: 16px 0 8px }
+        .usage { display: flex; align-items: baseline; gap: 8px; color: var(--mist); flex-wrap: wrap }
+        b { font-size: clamp(28px, 4vw, 36px); line-height: 1.15; color: var(--light); font-weight: 400; letter-spacing: -.03em }
+        progress { display: block; width: 100%; height: 6px; border: 0; background: var(--rule); border-radius: 6px; overflow: hidden; accent-color: var(--glow); margin: 16px 0 8px }
+        progress::-webkit-progress-bar { background: var(--rule) }
+        progress::-webkit-progress-value { background: var(--glow) }
+        progress::-moz-progress-bar { background: var(--glow) }
         dl { margin: 24px 0 }
         dl div { border-top: 1px solid var(--rule); padding: 12px 0 }
         dd, output { font-weight: 500; color: var(--light) }
         .hint { margin-bottom: 24px; padding-left: 12px; border-left: 2px solid var(--ochre); color: var(--light) }
         .links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px 24px }
-        details { margin-top: 16px }
+        details { margin-top: 12px; border-top: 1px solid var(--rule) }
+        summary { min-height: 48px; padding-block: 10px; font-size: 15px }
+        summary::after { color: var(--mist) }
+        summary:hover::after { color: var(--light) }
+        details + details { margin-top: 0 }
+        details[open] { padding-bottom: 16px }
+        details p { max-width: 70ch }
+        #activity { border: 0; padding: 0; margin: 0 }
+        #activity summary { font-size: 18px }
+        .history { padding: 16px 0 }
+        .history:has([open]) { padding-bottom: 28px }
+        .links:empty { display: none }
+        #activity-message:empty, .sr-only {
+            position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+        }
         details p, article h2 + p { margin-top: 8px }
-        #activity { margin: 0 }
-        #activity-body { margin-top: 12px }
-        #activity-body button { margin-top: 12px; background: var(--klein); color: white }
-        #activity-body > div { overflow: auto; margin-top: 20px; max-height: 23rem }
+        #activity-body > div { margin-top: 24px }
+        .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px }
+        @@media (min-width: 40rem) {
+            #activity-body > div:has(.pages) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 16px }
+            .pages + table { grid-column: 1 / -1 }
+        }
+        .pages span { margin-right: auto; font-size: 13px; color: var(--mist) }
+        .pages button { border: 1px solid var(--rule); padding-inline: 12px; color: var(--light) }
+        .pages button:disabled { color: var(--mist); cursor: default }
+        .pages button:enabled:hover { background: var(--deep) }
+        .number { text-align: right }
+        tr[hidden] { display: none }
+        #activity-body > button { margin-top: 12px; background: var(--klein); color: white }
         table { border-collapse: collapse; min-width: 100%; font-size: 13px }
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--rule); min-width: 6rem }
         th { overflow-wrap: normal; position: sticky; top: 0; background: var(--night) }
@@ -58,8 +85,8 @@
         tr:hover td { background: var(--deep) }
         td:first-child { min-width: 7.5rem }
         h3 { margin: 0 0 12px; font-size: 15px }
-        @@media (max-width: 44rem) {
-            #activity-body > div { max-height: 65dvh }
+        @@media (max-width: 51rem) {
+            .number { text-align: left }
             thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
             table, tbody, tr { display: block }
             tr { padding: 12px 0; border-top: 1px solid var(--rule) }
@@ -96,7 +123,7 @@
     <article>
         <div class="row">
             <h2>Вызовы инструментов</h2>
-            <div><b>@Number(profile.UsedCalls)</b> @(profile.QuotaCalls is int quota ? $"из {Number(quota)}" : "Без лимита")</div>
+            <div class="usage"><b>@Number(profile.UsedCalls)</b> @(profile.QuotaCalls is int quota ? $"из {Number(quota)}" : "Без лимита")</div>
         </div>
         @if (profile.QuotaCalls is > 0)
         {
@@ -126,11 +153,12 @@
             <a href="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/">Обновить данные</a>
         </div>
     </article>
-    <article>
+    <article class="history">
         <details id="activity" data-url="@(Http.Request.PathBase)/cabinet/activity">
             <summary>История запросов и устройства</summary>
             <p>До 50 последних вызовов и статистика за 7 дней по UTC. Данные общие для всех аккаунтов этого клиента.</p>
-            <div id="activity-body" aria-live="polite"></div>
+            <p id="activity-message" role="status"></p>
+            <div id="activity-body"></div>
             <noscript>Для просмотра истории включите JavaScript.</noscript>
         </details>
         <script type="module" src="@(Http.Request.PathBase)/cabinet/extensions/ctx-prism/activity.js"></script>
