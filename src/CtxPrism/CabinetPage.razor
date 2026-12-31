@@ -14,52 +14,51 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Личный кабинет · Prism</title>
+    <PrismStyles />
     <style>
-        * { box-sizing: border-box }
-        body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui, sans-serif }
-        header, main { width: min(46rem, 92%); margin: auto }
-        header, section, .row, dl div { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
-        header { flex-wrap: wrap; padding: 1.5rem 0; border-bottom: 1px solid #ccd5e2 }
-        button, a { color: #184db5; font: inherit; font-weight: 600; cursor: pointer }
-        button { border: 1px solid #bac9df; border-radius: .6rem; padding: .5rem 1rem; background: white }
-        button:hover { background: #e6efff }
-        section { margin: 2rem 0 1.5rem; flex-wrap: wrap }
-        h1, h2, p, dl, dd { margin: 0 }
-        h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere }
-        h2 { font-size: 1.1rem }
-        p, dt { color: #50627b }
-        .status { padding: .35rem .85rem; border-radius: 2rem; background: #ffebd4; color: #853b00; font-weight: 600 }
-        .Active { background: #d3f5e9; color: #076451 }
-        article { padding: clamp(1rem, 4vw, 2rem); background: white; border: 1px solid #dce3ee; border-radius: 1rem; font-variant-numeric: tabular-nums }
-        .row { flex-wrap: wrap }
-        b { font-size: 2rem; letter-spacing: -.03em }
-        progress { display: block; width: 100%; height: .85rem; accent-color: #235bcc; margin: .5rem 0 }
-        dl { margin: 1.5rem 0 }
-        dl div { border-top: 1px solid #dce3ee; padding: .9rem 0; flex-wrap: wrap; gap: .25rem 1rem }
-        dd { font-weight: 600 }
-        main { padding-bottom: 2rem; overflow-wrap: anywhere }
+        header, main { width: min(100% - 2 * var(--gutter), 840px); margin: auto }
+        header, section, .row, dl div, .remaining {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px;
+        }
+        header { padding: 16px 0; border-bottom: 1px solid var(--rule) }
+        header strong { font-size: 22px; letter-spacing: -.04em }
+        small { margin-left: 8px; font-size: 13px; font-weight: 500; letter-spacing: normal }
+        button { background: transparent; color: var(--mist) }
+        button:hover { background: var(--deep); color: var(--light) }
+        a { color: var(--light); text-underline-offset: 4px }
+        a:hover { color: var(--glow) }
+        main { padding-bottom: 48px }
+        section { margin: clamp(32px, 6vw, 64px) 0 32px }
         section > div { min-width: 0 }
-        article + article { margin-top: 1.5rem }
-        .hint { margin-bottom: 1rem; padding: 1rem; border-left: .25rem solid #b65b00; background: #fff6ea; color: #693700 }
-        .remaining { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap }
-        .remaining span { font-weight: 600; color: #172945 }
-        .links { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem }
-        details { border-top: 1px solid #dce3ee; margin-top: .8rem; padding-top: .8rem }
-        summary { cursor: pointer; font-weight: 600 }
-        details p, article h2 + p { margin-top: .5rem }
-        #activity { border: 0; margin: 0; padding: 0 }
-        #activity-body > div { overflow-x: auto; margin-top: 1.25rem; max-height: 23rem }
-        table { border-collapse: collapse; min-width: 100%; font-size: .9rem }
-        th, td { padding: .65rem; text-align: left; border-bottom: 1px solid #dce3ee; min-width: 6rem }
-        th { overflow-wrap: normal; position: sticky; top: 0; background: #f3f6fa }
+        h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 300; line-height: 1.15; letter-spacing: -.04em; margin-top: 8px }
+        h2, summary { font-size: 18px; font-weight: 500 }
+        p, dt, small, .status, th { color: var(--mist) }
+        .status, p, dt { font-size: 14px }
+        .status::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ochre); margin-right: 7px }
+        .Active::before { background: var(--glow) }
+        article { padding: 28px 0; border-top: 1px solid var(--rule) }
+        b { font-size: 28px; font-weight: 400; letter-spacing: -.03em }
+        progress { display: block; width: 100%; height: 8px; accent-color: var(--glow); margin: 16px 0 8px }
+        dl { margin: 24px 0 }
+        dl div { border-top: 1px solid var(--rule); padding: 12px 0 }
+        dd, output { font-weight: 500; color: var(--light) }
+        .hint { margin-bottom: 24px; padding-left: 12px; border-left: 2px solid var(--ochre); color: var(--light) }
+        .links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px 24px }
+        details { margin-top: 16px }
+        details p, article h2 + p { margin-top: 8px }
+        #activity { margin: 0 }
+        #activity-body > div { overflow-x: auto; margin-top: 20px; max-height: 23rem }
+        table { border-collapse: collapse; min-width: 100%; font-size: 13px }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--rule); min-width: 6rem }
+        th { overflow-wrap: normal; position: sticky; top: 0; background: var(--night) }
         td:first-child { min-width: 7.5rem }
-        h3 { margin: 0 0 .75rem; font-size: 1rem }
-        @@media (max-width: 28rem) { dl div { display: grid; gap: .1rem } }
+        h3 { margin: 0 0 12px; font-size: 15px }
+        @@media (max-width: 28rem) { dl div { display: grid; gap: 2px } }
     </style>
 </head>
 <body>
 <header>
-    <PrismBrand />
+    <strong>Prism <small>v@(PrismUpdates.CurrentVersion)</small></strong>
     <form method="post" action="@(Http.Request.PathBase)/cabinet/logout?confirm=true">
         <input type="hidden" name="@tokens.FormFieldName" value="@tokens.RequestToken" />
         <button type="submit">Выйти</button>

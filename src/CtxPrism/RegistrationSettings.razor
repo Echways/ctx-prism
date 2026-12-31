@@ -21,7 +21,7 @@ else
         <section class="group">
             <h2>@T("Sign-in methods", "Способы входа")</h2>
             <p class="hint">@T("Enable browser sign-in and add OpenID Connect or another provider.", "Включите вход через браузер и подключите OpenID Connect или другого провайдера.")</p>
-            <div class="actions"><a class="btn-k" href="oauth">@T("Configure OAuth", "Настроить OAuth")</a></div>
+            <div class="actions"><a class="btn-k pigment" href="oauth">@T("Configure OAuth", "Настроить OAuth")</a></div>
             <MudSwitch T="bool" @bind-Value="email" @bind-Value:after="ClearStatus" Label="@T("Email codes", "Коды по почте")" Disabled="@(!Codes.Ready && !email)" />
             @if (!Codes.Ready)
             {

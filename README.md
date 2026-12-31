@@ -29,7 +29,7 @@ Install the latest stable Prism on Linux with systemd. The same command works on
 curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
 ```
 
-On a new server the installer sets up the latest stable ctx-ui first. It leaves an existing compatible ctx-ui at its current version. Run the same command again to update Prism.
+On a new server the installer sets up the latest stable ctx-ui first. If a newer stable ctx-ui is available, the installer offers to update it. Press Enter to keep your version. Run the same command again to update Prism.
 
 Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open **Prism → Registration** and [set up sign-in](docs/en/access.md) by email or via **OAuth → OpenID Connect**. For a dedicated cabinet application, pass `PRISM_EXTENSION_LOGIN=false` or the `PRISM_OIDC_*` settings. ctx-ui 0.2.0 requires a dedicated application.
 

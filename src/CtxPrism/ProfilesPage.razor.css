@@ -25,7 +25,12 @@
 
 .profiles dd {
     margin: 0;
-    font-weight: 600;
+    font-weight: 500;
+}
+
+.profiles dt, .profiles small {
+    color: var(--mist);
+    font-size: 13px;
 }
 
 .profiles small {
