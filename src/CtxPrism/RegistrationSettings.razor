@@ -5,6 +5,7 @@
 @inject IPanelData PanelData
 @inject IServiceProvider Services
 @inject EmailCodes Codes
+@inject IDialogService Dialogs
 
 <PrismHead Title="@Registration" />
 @if (!available)
@@ -22,7 +23,7 @@ else
             <h2>@T("Sign-in methods", "Способы входа")</h2>
             <p class="hint">@T("Enable browser sign-in and add OpenID Connect or another provider.", "Включите вход через браузер и подключите OpenID Connect или другого провайдера.")</p>
             <div class="actions"><a class="btn-k pigment" href="oauth">@T("Configure OAuth", "Настроить OAuth")</a></div>
-            <MudSwitch T="bool" @bind-Value="email" @bind-Value:after="ClearStatus" Label="@T("Email codes", "Коды по почте")" Disabled="@(!Codes.Ready && !email)" />
+            <MudSwitch T="bool" @bind-Value="email" @bind-Value:after="ClearStatus" Label="@T("Email codes", "Коды по почте")" Disabled="@(saving || (!Codes.Ready && !email))" />
             @if (!Codes.Ready)
             {
                 <p class="hint">@T("Set PRISM_SMTP_HOST and PRISM_SMTP_FROM and restart ctx-ui to send codes.", "Для отправки кодов задайте PRISM_SMTP_HOST и PRISM_SMTP_FROM и перезапустите ctx-ui.")</p>
@@ -30,16 +31,20 @@ else
         </section>
         <section class="group">
             <h2>@T("New accounts", "Новые аккаунты")</h2>
-            <MudSwitch T="bool" @bind-Value="invitations" @bind-Value:after="ClearStatus" Label="@T("Allow one-time invitations", "Разрешить одноразовые приглашения")" />
+            <MudSwitch T="bool" Disabled="saving" @bind-Value="invitations" @bind-Value:after="ClearStatus" Label="@T("Allow one-time invitations", "Разрешить одноразовые приглашения")" />
             <p class="hint">@T("Turning this off invalidates unused links.", "При отключении все неиспользованные ссылки перестанут действовать.")</p>
-            <MudSwitch T="bool" @bind-Value="open" @bind-Value:after="ClearStatus" Label="@T("Allow self-registration", "Разрешить самостоятельную регистрацию")" />
-            @if (open)
+            <MudSwitch T="bool" Disabled="saving" @bind-Value="open" @bind-Value:after="ClearStatus" Label="@T("Allow self-registration", "Разрешить самостоятельную регистрацию")" />
+            @if (open && clients.Count == 0)
             {
-                <ClientPicker Clients="clients" @bind-Value="template" @bind-Value:after="ClearStatus" Label="@T("Template for new clients", "Шаблон для новых клиентов")" />
+                <p class="hint">@T("Create a client in ctx-ui to use as a template.", "Создайте клиента в ctx-ui, чтобы использовать его как шаблон.")</p>
+            }
+            else if (open)
+            {
+                <ClientPicker Clients="clients" Disabled="saving" @bind-Value="template" @bind-Value:after="ClearStatus" Label="@T("Template for new clients", "Шаблон для новых клиентов")" />
                 <p class="hint">@T("Anyone who signs in can create a client without an invitation. Inbounds, limits, access policy and expiry are copied from the template.", "Любой вошедший сможет создать клиента без приглашения. Входы, лимиты, правила доступа и срок действия копируются из шаблона.")</p>
             }
             <div class="actions">
-                <button class="btn-k pigment" @onclick="Save">@T("Save registration settings", "Сохранить настройки")</button>
+                <button class="btn-k pigment" disabled="@(saving || (open && clients.Count == 0))" @onclick="SaveAsync">@T("Save registration settings", "Сохранить настройки")</button>
                 @if (savedInvitations)
                 {
                     <a class="link" href="ctx-prism/invitations">@Invitations</a>
@@ -54,7 +59,7 @@ else
 }
 
 @code {
-    private bool available, open, email, invitations, savedInvitations;
+    private bool saving, available, open, email, invitations, savedInvitations;
     private IReadOnlyList<ClientSummary>? clients;
     private Guid? template;
     private string? status;
@@ -71,10 +76,28 @@ else
 
     private void ClearStatus() => status = null;
 
-    private void Save()
+    private async Task SaveAsync()
     {
+        if (saving)
+            return;
+        saving = true;
+        try
+        {
+            await SavePolicyAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task SavePolicyAsync()
+    {
+        if (open)
+            clients = await PanelData.ClientsAsync();
         if (open && clients?.Any(c => c.Id == template) != true)
         {
+            template = null;
             status = T("Select a template client.", "Выберите клиента для шаблона.");
             return;
         }
@@ -83,6 +106,15 @@ else
             status = T("Configure SMTP before enabling email codes.", "Сначала настройте SMTP для отправки кодов.");
             return;
         }
+        if (!invitations && Store.Policy().Invitations && !await Dialogs.ConfirmAsync(
+            T("Disable invitations?", "Отключить приглашения?"),
+            T("All unused invitation links will stop working.", "Все неиспользованные ссылки перестанут действовать."),
+            T("Disable invitations", "Отключить"), true))
+        {
+            invitations = savedInvitations = true;
+            return;
+        }
+
         Store.Configure(new(open, email, invitations, template));
         savedInvitations = invitations;
         status = T("Registration settings saved.", "Настройки регистрации сохранены.");

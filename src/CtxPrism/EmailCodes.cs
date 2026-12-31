@@ -78,6 +78,8 @@ internal sealed class EmailCodes(ICodeSender sender) : IDisposable
     private void Put(string key, object value, int minutes) => cache.Set(key, value,
         new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(minutes) });
 
+    internal bool Pending(string id) => cache.TryGetValue(id, out Challenge? challenge) && challenge is not null;
+
     internal string? Verify(string id, string code)
     {
         lock (gate)

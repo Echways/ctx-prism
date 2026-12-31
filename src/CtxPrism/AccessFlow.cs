@@ -43,7 +43,7 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
         var invite = request.Cookies[InviteCookie];
         var emailEnabled = policy.Email && codes.Ready;
         var emailId = request.Cookies[EmailCookie];
-        var waiting = emailEnabled && emailId is not null;
+        var waiting = emailEnabled && emailId is not null && codes.Pending(emailId);
         var proofKey = request.Cookies[ProofCookie];
         if (proof is null && emailEnabled && codes.Read(proofKey) is { } email)
             proof = new(EmailIssuer, email);
@@ -88,10 +88,16 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
             waiting = true;
             return Page();
         }
-        if (action == "email" && waiting && proof is null)
+        if (action == "email" && emailEnabled && proof is null)
         {
-            if (codes.Verify(emailId!, Field("code")) is not { } address)
-                return Page("Код неверный или истёк. После пяти попыток запросите новый.");
+            if (!waiting || codes.Verify(emailId!, Field("code")) is not { } address)
+            {
+                if (waiting && codes.Pending(emailId!))
+                    return Page("Неверный код. Проверьте цифры в последнем письме.");
+                http.Response.Cookies.Delete(EmailCookie, Cookie());
+                waiting = false;
+                return Page("Код больше не действует. Запросите новый.");
+            }
             http.Response.Cookies.Delete(EmailCookie, Cookie());
             waiting = false;
             proof = new(EmailIssuer, address);
@@ -100,8 +106,10 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
             return Page();
         }
 
-        if (proof is null || action is not ("continue" or "enable"))
+        if (action is not ("continue" or "enable"))
             return Page();
+        if (proof is null)
+            return Page("Время подтверждения истекло. Войдите заново.");
 
         var account = store.Find(proof);
         if (account is null)

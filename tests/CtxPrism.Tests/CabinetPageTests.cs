@@ -45,9 +45,9 @@ public sealed class CabinetPageTests
         Assert.Contains($"v{PrismUpdates.CurrentVersion}", rendered);
         Assert.Contains(status, rendered);
         if (remaining.HasValue)
-            Assert.Contains($"Осталось запросов — <output>{remaining}</output>", rendered);
+            Assert.Contains($"Осталось вызовов — <output>{remaining}</output>", rendered);
         else
-            Assert.DoesNotContain("Осталось запросов", rendered);
+            Assert.DoesNotContain("Осталось вызовов", rendered);
         Assert.Contains("Без лимита", rendered);
         Assert.Contains("/base/cabinet/extensions/ctx-prism/", body);
         Assert.Contains("/base/cabinet/activity", body);

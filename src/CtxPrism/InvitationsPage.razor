@@ -22,12 +22,16 @@
         }
         else
         {
-            <ClientPicker Clients="clients" @bind-Value="selected" @bind-Value:after="Clear" />
+            <ClientPicker Clients="clients" Disabled="issuing" @bind-Value="selected" @bind-Value:after="Clear" />
             <p class="hint">@T("The recipient can see this client’s history after signing in. Send the link privately.", "После входа получатель увидит историю клиента. Отправьте ссылку лично.")</p>
             <p class="hint">@T("Valid for 24 hours. A new link replaces the previous one.", "Ссылка действует 24 часа. Новая ссылка отменяет предыдущую.")</p>
             <div class="actions">
-                <button class="btn-k pigment" disabled="@(selected is null)" @onclick="Issue">@T("Create invitation", "Создать приглашение")</button>
+                <button class="btn-k pigment" disabled="@(selected is null || issuing)" @onclick="IssueAsync">@T("Create invitation", "Создать приглашение")</button>
             </div>
+            @if (missing)
+            {
+                <p role="status">@T("The selected client no longer exists.", "Выбранный клиент удалён.")</p>
+            }
             @if (link is not null)
             {
                 <CopyLine Label="@T("Private invitation", "Ссылка для приглашения")" Value="@link" CopyLabel="@T("Copy link", "Скопировать ссылку")" />
@@ -37,7 +41,7 @@
 </div>
 
 @code {
-    private bool enabled;
+    private bool enabled, issuing, missing;
     private IReadOnlyList<ClientSummary>? clients;
     private Guid? selected;
     private string? link;
@@ -49,21 +53,40 @@
             clients = await PanelData.ClientsAsync();
     }
 
-    private void Clear() => link = null;
-
-    private void Issue()
+    private void Clear()
     {
-        if (selected is not Guid id || clients?.Any(c => c.Id == id) != true)
+        link = null;
+        missing = false;
+    }
+
+    private async Task IssueAsync()
+    {
+        if (issuing || selected is not Guid id)
             return;
+        issuing = true;
+        Clear();
         try
         {
+            clients = await PanelData.ClientsAsync();
+            if (!clients.Any(client => client.Id == id))
+            {
+                selected = null;
+                missing = true;
+                return;
+            }
             var origin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
-            link = $"{origin}/cabinet/access#invite={Store.Invite(id)}";
+            try
+            {
+                link = $"{origin}/cabinet/access#invite={Store.Invite(id)}";
+            }
+            catch (InvalidOperationException)
+            {
+                enabled = false;
+            }
         }
-        catch (InvalidOperationException)
+        finally
         {
-            Clear();
-            enabled = false;
+            issuing = false;
         }
     }
 }

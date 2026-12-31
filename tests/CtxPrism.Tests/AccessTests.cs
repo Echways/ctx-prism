@@ -129,6 +129,30 @@ public sealed class AccessTests : IDisposable
         Assert.DoesNotContain(http.Response.Headers.SetCookie, value => value!.StartsWith("__Secure-Prism.Invite="));
     }
 
+    [Fact]
+    public async Task Exhausted_email_challenge_returns_to_address_entry_without_losing_invitation()
+    {
+        var store = await OpenAsync();
+        store.Configure(new(false, true, true, null));
+        using var codes = new EmailCodes(new Sender());
+        var id = await codes.SendAsync("guest@example.org", default);
+        Assert.NotNull(id);
+        var flow = new AccessFlow(store, codes, new EphemeralDataProtectionProvider());
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var http = new DefaultHttpContext();
+            http.Request.Method = HttpMethods.Post;
+            http.Request.ContentType = "application/x-www-form-urlencoded";
+            http.Request.Headers.Cookie = $"__Secure-Prism.Invite=token; __Secure-Prism.Email={id}";
+            http.Request.Form = new FormCollection(new() { ["action"] = "email", ["code"] = "wrong" });
+            var (identity, _, _) = await flow.HandleAsync(http, null, new Dictionary<string, string>());
+            Assert.Null(identity);
+            Assert.Equal(attempt < 5, codes.Pending(id));
+            Assert.Equal(attempt == 5, http.Response.Headers.SetCookie.Any(c => c!.StartsWith("__Secure-Prism.Email=")));
+            Assert.DoesNotContain(http.Response.Headers.SetCookie, c => c!.StartsWith("__Secure-Prism.Invite="));
+        }
+    }
+
     private sealed class Sender : ICodeSender
     {
         public bool Ready => true;

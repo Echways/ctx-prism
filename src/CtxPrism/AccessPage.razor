@@ -30,6 +30,10 @@
             background: #080c1c29; color: white; font-size: 16px; line-height: 24px;
         }
         input:focus { border-color: white }
+        button:focus-visible, a:focus-visible { outline-color: white }
+        .providers { display: grid; gap: 12px }
+        .providers a { justify-self: stretch; text-align: center }
+        .providers + label { border-top: 1px solid #ffffff40; padding-top: 24px }
         button, a { justify-self: start; color: var(--klein); background: white; line-height: 20px }
         a { padding: 10px 14px; border-radius: 8px; text-decoration: none }
         button:hover, a:hover { background: #e8ecfa }
@@ -50,14 +54,16 @@
 <main>
     <header>
         <h1>@(Recovery is not null ? "Сохраните резервный код" : Setup is not null ? "Настройка второго фактора" :
-            Verified && !Registered ? "Создание профиля" : "Вход в кабинет")</h1>
+            Verified && !Registered && (Open || Invitation) ? "Создание профиля" :
+            Verified && HasFactor ? "Подтверждение входа" :
+            Waiting && !Verified ? "Подтверждение почты" : "Вход в кабинет")</h1>
         <span>v@(PrismUpdates.CurrentVersion)</span>
     </header>
     @if (Error is not null)
     {
         <p role="alert">@Error</p>
     }
-    @if (Invitation && !Registered)
+    @if (Invitation && !Verified && !Waiting && (EmailEnabled || Providers.Count > 0))
     {
         <p>Вы входите по приглашению. Подтвердите аккаунт, чтобы получить доступ к подготовленному профилю.</p>
     }
@@ -73,7 +79,7 @@
         {
             <p>Добавьте в приложение-аутентификатор ключ для временных кодов TOTP. Введите полученные шесть цифр.</p>
             <code>@Setup</code>
-            <label>Код приложения<input name="factor" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>
+            <label>Код приложения<input name="factor" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
             <button type="submit" class="primary" name="action" value="enable">Включить защиту</button>
         }
         else if (Verified)
@@ -102,31 +108,31 @@
         }
         else
         {
-            @if (Open)
+            @if (Open && !Invitation && !Waiting && (EmailEnabled || Providers.Count > 0))
             {
                 <p>При первом входе вы сможете создать отдельный профиль.</p>
             }
-            @foreach (var provider in Providers)
+            @if (!Waiting && Providers.Count > 0)
             {
-                <a href="@(root + "/provider/" + provider.Key)">Продолжить через @provider.Value</a>
+                <div class="providers">
+                    @foreach (var provider in Providers)
+                    {
+                        <a href="@(root + "/provider/" + provider.Key)">Продолжить через @provider.Value</a>
+                    }
+                </div>
             }
             @if (EmailEnabled)
             {
                 @if (Waiting)
                 {
-                    <label>Код из письма<input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required /></label>
-                    <input type="hidden" name="nickname" value="@Nickname" />
-                    <p>Код действует 10 минут. Проверьте также папку «Спам».</p>
+                    <label>Код из письма (8 цифр)<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required /></label>
+                    <p>Код действует 10 минут. Если письма нет, проверьте папку «Спам».</p>
                     <button class="primary" type="submit" name="action" value="email">Подтвердить почту</button>
                     <button type="submit" name="action" value="clear" formnovalidate>Другой адрес или новый код</button>
                 }
                 else
                 {
                     <label>Электронная почта<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
-                    @if (Open || Invitation)
-                    {
-                        <label>Ник для регистрации<input name="nickname" autocomplete="nickname" maxlength="48" /></label>
-                    }
                     <button class="primary" type="submit" name="action" value="send">Получить код</button>
                 }
             }
@@ -136,11 +142,14 @@
             }
         }
     </form>
-    <details>
-        <summary>Не получается войти?</summary>
-        <p>Выберите тот же способ входа, что при регистрации. Пароль восстанавливается на сайте провайдера. Для входа по почте запросите новый код.</p>
-        <p>При потере телефона введите резервный код вместо кода приложения. Если нет и его, обратитесь к администратору для проверки личности.</p>
-    </details>
+    @if (Recovery is null && (Verified || EmailEnabled || Providers.Count > 0))
+    {
+        <details>
+            <summary>Не получается войти?</summary>
+            <p>Выберите тот же способ входа, что при регистрации. Пароль восстанавливается на сайте провайдера. Для входа по почте запросите новый код.</p>
+            <p>При потере телефона введите резервный код вместо кода приложения. Если нет и его, обратитесь к администратору для проверки личности.</p>
+        </details>
+    }
     <form method="post" action="@root" id="invite" hidden>
         <input type="hidden" name="@token.FormFieldName" value="@token.RequestToken" />
         <input type="hidden" name="action" value="invite" />
@@ -155,7 +164,7 @@
             form.submit();
         }
     </script>
-    <div class="monument">Prism</div>
+    <div class="monument" aria-hidden="true">Prism</div>
 </main>
 </body>
 </html>

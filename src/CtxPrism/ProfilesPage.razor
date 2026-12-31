@@ -2,6 +2,7 @@
 @using MudBlazor
 @inject IPanelData PanelData
 @inject ProfileStore Profiles
+@inject IDialogService Dialogs
 
 <PrismHead Title="@Accounts" />
 
@@ -111,10 +112,19 @@ else
         });
     }
 
-    private Task RevokeAsync(ClientProfile binding) => UpdateAsync(async () =>
+    private async Task RevokeAsync(ClientProfile binding)
     {
-        return await Profiles.RevokeAsync(binding) ? T("Binding revoked.", "Привязка отменена.") : T("This binding has already changed.", "Привязка уже изменилась.");
-    });
+        if (!await Dialogs.ConfirmAsync(
+            T("Revoke binding?", "Отвязать аккаунт?"),
+            T($"The account {binding.Subject} will lose cabinet access. MCP client settings stay unchanged.",
+              $"Аккаунт {binding.Subject} потеряет доступ к кабинету. Настройки клиента MCP сохранятся."),
+            T("Revoke binding", "Отвязать"), true))
+            return;
+
+        await UpdateAsync(async () => await Profiles.RevokeAsync(binding)
+            ? T("Binding revoked.", "Привязка отменена.")
+            : T("This binding has already changed.", "Привязка уже изменилась."));
+    }
 
     private async Task UpdateAsync(Func<Task<string>> update)
     {

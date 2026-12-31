@@ -13,14 +13,14 @@ Open `https://mcp.example.com/cabinet/extensions/ctx-prism/` on the domain your 
 
 ## Activity and devices
 
-Expand **История запросов и устройства**. Hosts supporting `/cabinet/activity` show up to 50 recent calls, seven days of UTC totals and active devices. All accounts linked to the same client share these records. Arguments and response bodies stay private. This requires JavaScript. No panel API key is needed.
+Expand **История запросов и устройства**. Hosts supporting `/cabinet/activity` show up to 50 recent calls, seven days of UTC totals and active devices. All accounts linked to the same client share these records. Arguments and response bodies stay private. This requires JavaScript. Select **Повторить** to retry after a temporary failure. No panel API key is needed.
 
 ## Setup and help
 
-The usage bar shows remaining requests and the percentage used. The timestamp at the bottom of the card shows when the page loaded. Expand a question under **Подключение и помощь** for help. Operators can [add links](configuration.md) to setup instructions, support and renewal. The operator handles renewals.
+Only MCP tool calls (`tools/call`) count toward the quota. The usage bar shows remaining calls and the percentage used. The timestamp below the limits shows when the page loaded. Expand a question under **Подключение и помощь** for help. Operators can [add links](configuration.md) to setup instructions, support and renewal. The operator handles renewals.
 
 ## Revoke or replace a binding
 
-In **Prism**, verify the issuer, subject and client UUID. Click **Revoke binding**. An open page retains its contents until refreshed. The next protected request returns HTTP 403. Revoke the old binding before linking that account to another client. To block MCP access, disable the gateway client separately.
+In **Prism**, verify the issuer, subject and client UUID. Click **Revoke binding** and confirm. An open page retains its contents until refreshed. The next protected request returns HTTP 403. Revoke the old binding before linking that account to another client. To block MCP access, disable the gateway client separately.
 
 ctx-ui checks the case-sensitive `iss` and `sub` on each protected request. A query parameter cannot select another client. The cabinet session grants no admin access. Verify isolation by signing in with two different linked accounts in separate browser profiles and refreshing both after revoking one.

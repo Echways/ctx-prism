@@ -26,6 +26,9 @@ function section(title, columns, items, renderRow) {
     sectionEl.append(empty);
     return sectionEl;
   }
+  sectionEl.tabIndex = 0;
+  sectionEl.setAttribute("role", "region");
+  sectionEl.setAttribute("aria-label", title);
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
@@ -36,12 +39,19 @@ function section(title, columns, items, renderRow) {
     headerRow.append(th);
   }
   thead.append(headerRow);
+  table.setAttribute("aria-label", title);
   table.append(thead);
 
   const tbody = document.createElement("tbody");
   for (const item of items) {
     const row = document.createElement("tr");
     renderRow(row, item);
+    for (const [index, column] of columns.entries()) {
+      const label = document.createElement("span");
+      label.textContent = column;
+      label.setAttribute("aria-hidden", "true");
+      row.cells[index].prepend(label);
+    }
     tbody.append(row);
   }
   table.append(tbody);
@@ -84,7 +94,7 @@ function render(data) {
     (a, b) => new Date(b.day) - new Date(a.day),
   );
   const devices = [...(data.devices ?? [])].sort(
-    (a, b) => new Date(b.lastUsedAt) - new Date(a.lastUsedAt),
+    (a, b) => new Date(b.lastUsedAt ?? b.createdAt) - new Date(a.lastUsedAt ?? a.createdAt),
   );
 
   body.append(
@@ -111,29 +121,48 @@ function render(data) {
   );
 }
 
-activity?.addEventListener("toggle", async () => {
+async function loadActivity() {
   if (!activity.open || activity.dataset.loaded === "true") return;
   activity.dataset.loaded = "true";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
+  body.textContent = "Загрузка истории…";
 
   try {
     const response = await fetch(activity.dataset.url, {
       method: "GET",
       credentials: "same-origin",
       headers: { Accept: "application/json" },
+      signal: controller.signal,
     });
+
     if ([401, 403, 404].includes(response.status)) {
       body.textContent = response.status === 404
         ? "Для просмотра истории обновите ctx-ui."
         : "Сессия истекла или доступ отозван. Войдите заново.";
       return;
     }
+
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     render(await response.json());
   } catch {
-    body.replaceChildren();
-    const message = document.createElement("p");
-    message.textContent = "Не удалось загрузить историю. Закройте и откройте раздел ещё раз.";
-    body.append(message);
     activity.dataset.loaded = "false";
+    body.replaceChildren();
+
+    const message = document.createElement("p");
+    message.textContent = "Не удалось загрузить историю. Попробуйте ещё раз.";
+
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Повторить";
+    retry.addEventListener("click", loadActivity, { once: true });
+
+    body.append(message, retry);
+  } finally {
+    clearTimeout(timeout);
   }
-});
+}
+
+activity?.addEventListener("toggle", loadActivity);
+if (activity?.open) void loadActivity();
