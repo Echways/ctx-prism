@@ -23,9 +23,18 @@ sudo ctx-ui health
 sudo journalctl -u ctx-ui -n 100
 ```
 
+## No sign-in method is available
+
+In **Prism → Registration**, check that email codes are enabled and saved, or enable browser sign-in and a provider under **OAuth**. Verify the [sign-in settings](access.md) and restart ctx-ui after editing its environment file.
+
+## Email code or invitation fails
+
+- Check the spam folder and use the latest code in the browser that requested it. Request a replacement after one minute. A code expires after ten minutes or five failed attempts.
+- Open the entire invitation link with JavaScript enabled. A new invitation for the same client replaces the previous link. If the link expired, ask the operator for a new one.
+
 ## Sign-in fails or returns HTTP 403
 
-Use your own domain in the registered callback URL, for example
+For a dedicated OIDC application, check the callback URL. Replace the sample domain with your own.
 
 `https://mcp.example.com/cabinet/callback`
 

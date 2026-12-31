@@ -12,7 +12,7 @@ Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open *
 
 On a new host the installer downloads the latest stable [ctx-ui](https://github.com/Echways/ctx-ui/blob/main/docs/en/install.md) and installs it before Prism. Enter the public HTTPS address and listen address when prompted. For automation, set `CTX_UI_PUBLIC_URL` and `CTX_UI_LISTEN` in the installer environment.
 
-For existing official systemd installations, the online installer offers a newer stable ctx-ui when available. Type y to update and restart ctx-ui before installing Prism. Enter skips the update. Local packages, runs without a terminal and failed release checks keep the current version. Prism requires ctx-ui 0.2.0 or newer with extension API 3.2.
+For existing official systemd installations, the online installer offers a newer stable ctx-ui when available. Type `y` to update and restart ctx-ui before installing Prism. Enter skips the update. Local packages, runs without a terminal and failed release checks keep the current version. Prism requires ctx-ui 0.2.0 or newer with extension API 3.2.
 
 ```bash
 curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
@@ -31,7 +31,8 @@ To pin Prism, download `install.sh` from the chosen [release](https://github.com
 Follow [Build from source](build.md), then run this from the repository root.
 
 ```bash
-sudo bash scripts/install.sh v0.1.3 dist
+version=$(dotnet msbuild src/CtxPrism/CtxPrism.csproj -getProperty:Version)
+sudo bash scripts/install.sh "v$version" dist
 ```
 
 ## Update and rollback
