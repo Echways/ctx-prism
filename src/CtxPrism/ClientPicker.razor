@@ -1,12 +1,23 @@
 @using MudBlazor
+@inject IDialogService Dialogs
 
+@{
+    var selected = Clients.FirstOrDefault(client => client.Id == Value);
+    var title = Label ?? T("ctx-ui client", "Клиент ctx-ui");
+}
 <div class="client-picker">
-    <MudSelect T="Guid?" Label="@(Label ?? T("ctx-ui client", "Клиент ctx-ui"))" Value="Value" ValueChanged="ValueChanged" Disabled="Disabled">
-        @foreach (var client in Clients)
+    <span class="hint">@title</span>
+    <button class="line" type="button" disabled="@(Disabled || Clients.Count == 0)" aria-haspopup="dialog"
+            @onclick="() => ChooseAsync(title)">
+        @if (selected is not null)
         {
-            <MudSelectItem T="Guid?" Value="@client.Id">@client.Name (@client.Id)</MudSelectItem>
+            <ClientLabel Client="selected" />
         }
-    </MudSelect>
+        else
+        {
+            @(Value is null ? T("Choose a client", "Выберите клиента") : T("Missing client", "Клиент удалён"))
+        }
+    </button>
 </div>
 
 @code {
@@ -15,4 +26,24 @@
     [Parameter] public Guid? Value { get; set; }
     [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
     [Parameter] public bool Disabled { get; set; }
+
+    internal static bool Matches(string name, Guid id, string query)
+    {
+        query = query.Trim();
+        return name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || id.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task ChooseAsync(string title)
+    {
+        var parameters = new DialogParameters<ClientDialog>
+        {
+            { dialog => dialog.Clients, Clients },
+            { dialog => dialog.Selected, Value }
+        };
+        var dialog = await Dialogs.ShowAsync<ClientDialog>(title, parameters,
+            new DialogOptions { MaxWidth = MaxWidth.False, CloseOnEscapeKey = true, DefaultFocus = DefaultFocus.FirstChild });
+        if (await dialog.Result is { Canceled: false, Data: Guid id } && id != Value && !Disabled)
+            await ValueChanged.InvokeAsync(id);
+    }
 }

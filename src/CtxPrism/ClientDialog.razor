@@ -1,0 +1,44 @@
+@using MudBlazor
+
+<MudDialog Class="confirm" TitleClass="confirm-head" ContentClass="confirm-body" ActionsClass="confirm-foot">
+    <TitleContent>
+        <h2>@Dialog.Title</h2>
+    </TitleContent>
+    <DialogContent>
+        <input class="line" type="search" autocomplete="off" spellcheck="false"
+               aria-label="@T("Search clients", "Поиск клиентов")"
+               placeholder="@T("Name or UUID", "Имя или UUID")"
+               @bind="search" @bind:event="oninput" @bind:after="() => limit = PageSize" />
+        @{
+            var results = Clients.Where(c => ClientPicker.Matches(c.Name, c.Id, search)).Take(limit + 1).ToList();
+        }
+        @if (results.Count == 0)
+        {
+            <p class="hint" role="status">@T("No matching clients.", "Клиенты не найдены.")</p>
+        }
+        @foreach (var client in results.Take(limit))
+        {
+            <button type="button" class="client-option" @key="client.Id" aria-current="@(Selected == client.Id ? "true" : null)"
+                    @onclick="() => Dialog.Close(DialogResult.Ok(client.Id))">
+                <ClientLabel Client="client" />
+            </button>
+        }
+        @if (results.Count > limit)
+        {
+            <button class="btn-quiet" type="button" @onclick="() => limit += PageSize">@T("Show more", "Показать ещё")</button>
+        }
+    </DialogContent>
+    <DialogActions>
+        <button type="button" class="link btn-quiet" @onclick="Dialog.Cancel">@T("Cancel", "Отмена")</button>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<ClientSummary> Clients { get; set; } = [];
+    [Parameter] public Guid? Selected { get; set; }
+
+    private const int PageSize = 10;
+    private int limit = PageSize;
+    private string search = "";
+}

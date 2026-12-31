@@ -1,0 +1,16 @@
+<span class="client">
+    @Client.Name
+    @if (!Client.Enabled)
+    {
+        <span class="st warn"><i></i>@T("Disabled", "Отключён")</span>
+    }
+    else if (Client.ExpiresAt <= DateTimeOffset.UtcNow)
+    {
+        <span class="st warn"><i></i>@T("Expired", "Срок истёк")</span>
+    }
+    <small>@Client.Id</small>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public ClientSummary Client { get; set; } = null!;
+}

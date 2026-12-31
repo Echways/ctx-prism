@@ -1,10 +1,40 @@
 .client-picker {
+    display: grid;
+    gap: 6px;
     min-width: 0;
-    overflow-wrap: anywhere;
 }
 
-.client-picker ::deep .mud-select-input {
+button.line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     min-width: 0;
-    white-space: normal;
-    height: auto;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.line::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 4px 0;
+    border: solid var(--mist);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+}
+
+button.line:disabled {
+    cursor: default;
+    opacity: .6;
+}
+
+button.line:hover:enabled {
+    border-color: var(--mist);
+}
+
+button.line:focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 2px;
 }

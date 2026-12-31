@@ -12,7 +12,7 @@
 
 На новом сервере установщик скачает и установит последнюю стабильную версию [ctx-ui](https://github.com/Echways/ctx-ui/blob/main/docs/ru/install.md), затем поставит Prism. Укажите публичный HTTPS-адрес и адрес прослушивания по запросу. Для автоматизации задайте `CTX_UI_PUBLIC_URL` и `CTX_UI_LISTEN` в окружении установщика.
 
-Если ctx-ui установлен официальным способом через systemd, при установке из сети Prism предложит обновить его до новой стабильной версии, когда она доступна. Введите y для обновления и перезапуска ctx-ui или нажмите Enter, чтобы пропустить этот шаг. При установке из локального архива, без терминала или при ошибке проверки версия останется прежней. Нужен ctx-ui от 0.2.0 с поддержкой API расширений 3.2.
+Если ctx-ui установлен официальным способом через systemd, при установке из сети Prism предложит обновить его до новой стабильной версии, когда она доступна. Введите `y` для обновления и перезапуска ctx-ui или нажмите Enter, чтобы пропустить этот шаг. При установке из локального архива, без терминала или при ошибке проверки версия останется прежней. Нужен ctx-ui от 0.2.0 с поддержкой API расширений 3.2.
 
 ```bash
 curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
@@ -31,7 +31,8 @@ curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install
 [Соберите ZIP](build.md), затем выполните команду из корня репозитория.
 
 ```bash
-sudo bash scripts/install.sh v0.1.3 dist
+version=$(dotnet msbuild src/CtxPrism/CtxPrism.csproj -getProperty:Version)
+sudo bash scripts/install.sh "v$version" dist
 ```
 
 ## Обновление и откат

@@ -6,7 +6,7 @@ See [registration, connected providers, email and second-factor recovery](access
 
 ## Before installation
 
-Serve ctx-ui over HTTPS. Forward `/cabinet/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy.
+Serve ctx-ui over HTTPS. Forward `/cabinet/` and `/connect/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy.
 
 Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open **Prism → Registration** and [set up sign-in](access.md) by email or via **OAuth → OpenID Connect**. For a dedicated cabinet application, pass `PRISM_EXTENSION_LOGIN=false` or the `PRISM_OIDC_*` settings. ctx-ui 0.2.0 requires a dedicated application.
 
@@ -28,7 +28,7 @@ Use plain single-line values without surrounding quotes, backslashes or leading 
 
 ## Changing settings
 
-The installer adds `CtxUi__Cabinet__Enabled=true` to `/etc/ctx-ui/ctx-ui.env` by default. Existing values take precedence, including an explicit `false`. For manual ZIP installation, set all four keys yourself. Keep the file owned by `root:ctx-ui` with mode `0640`.
+The installer adds `CtxUi__Cabinet__Enabled=true` to `/etc/ctx-ui/ctx-ui.env` by default. Existing values take precedence, including an explicit `false`. For a manual ZIP installation, enable the cabinet and choose either [extension login](access.md) on ctx-ui 0.2.1+ or the three OIDC settings above. Keep the file owned by `root:ctx-ui` with mode `0640`.
 
 To rotate the secret or disable the cabinet, edit the existing entry with `sudoedit /etc/ctx-ui/ctx-ui.env` and run `sudo systemctl restart ctx-ui`. Setting `CtxUi__Cabinet__Enabled=false` preserves bindings. Use one cabinet binding provider per ctx-ui instance.
 

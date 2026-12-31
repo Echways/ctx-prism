@@ -1,0 +1,22 @@
+input.line {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.client-option {
+    display: flex;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: var(--control-radius);
+    color: var(--light);
+    cursor: pointer;
+}
+
+.client-option:is(:hover, :focus-visible, [aria-current]) {
+    background: var(--wash);
+}
+
+.client-option[aria-current] {
+    box-shadow: inset 3px 0 var(--glow);
+}
