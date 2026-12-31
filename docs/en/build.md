@@ -2,7 +2,7 @@
 
 [English](../en/build.md) · [Русский](../ru/build.md) · [Documentation](README.md)
 
-Use the .NET 10 SDK and Bash. The project pins `CtxUi.Extensions` 0.2.0 from NuGet and targets extension API 3.2. Run these commands from the repository root.
+Use the .NET 10 SDK and Bash. The project uses Enfilade 0.4.1 and the `CtxUi.Extensions` 0.2.2 package from NuGet. Run the commands from the repository root.
 
 ```bash
 dotnet test tests/CtxPrism.Tests -c Release &&

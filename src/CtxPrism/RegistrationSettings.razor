@@ -1,5 +1,4 @@
 @page "/ctx-prism/registration"
-@using Enfilade.Layout
 @using MudBlazor
 @using Microsoft.Extensions.DependencyInjection
 @inject ProfileStore Store
@@ -7,21 +6,23 @@
 @inject IServiceProvider Services
 @inject EmailCodes Codes
 
-<PageHead Title="@Registration">
-    <Summary>@T("Choose how people sign in and who can register.", "Выберите способы входа и решите, кому доступна регистрация.")</Summary>
-</PageHead>
+<PrismHead Title="@Registration" />
 @if (!available)
 {
-    <p class="hint">@T("Update ctx-ui to 0.2.1 or later to enable registration.", "Для регистрации обновите ctx-ui до версии 0.2.1 или новее.")</p>
+    <p class="hint">@T("Enable the cabinet in ctx-ui 0.2.1 or later and restart the server.", "Включите кабинет в ctx-ui 0.2.1 или новее и перезапустите сервер.")</p>
 }
-else if (clients is not null)
+else if (clients is null)
+{
+    <p role="status">@T("Loading settings…", "Загрузка настроек…")</p>
+}
+else
 {
     <div class="settings">
         <section class="group">
             <h2>@T("Sign-in methods", "Способы входа")</h2>
-            <p class="hint">@T("Enable browser sign-in and add OpenID Connect or another shared provider.", "Включите вход через браузер и подключите OpenID Connect или другого общего провайдера.")</p>
+            <p class="hint">@T("Enable browser sign-in and add OpenID Connect or another provider.", "Включите вход через браузер и подключите OpenID Connect или другого провайдера.")</p>
             <div class="actions"><a class="btn-k" href="oauth">@T("Configure OAuth", "Настроить OAuth")</a></div>
-            <MudSwitch T="bool" @bind-Value="email" Label="@T("Email codes", "Коды по почте")" Disabled="@(!Codes.Ready && !email)" />
+            <MudSwitch T="bool" @bind-Value="email" @bind-Value:after="ClearStatus" Label="@T("Email codes", "Коды по почте")" Disabled="@(!Codes.Ready && !email)" />
             @if (!Codes.Ready)
             {
                 <p class="hint">@T("Set PRISM_SMTP_HOST and PRISM_SMTP_FROM and restart ctx-ui to send codes.", "Для отправки кодов задайте PRISM_SMTP_HOST и PRISM_SMTP_FROM и перезапустите ctx-ui.")</p>
@@ -29,12 +30,12 @@ else if (clients is not null)
         </section>
         <section class="group">
             <h2>@T("New accounts", "Новые аккаунты")</h2>
-            <MudSwitch T="bool" @bind-Value="invitations" Label="@T("Allow one-time invitations", "Разрешить одноразовые приглашения")" />
+            <MudSwitch T="bool" @bind-Value="invitations" @bind-Value:after="ClearStatus" Label="@T("Allow one-time invitations", "Разрешить одноразовые приглашения")" />
             <p class="hint">@T("Turning this off invalidates unused links.", "При отключении все неиспользованные ссылки перестанут действовать.")</p>
-            <MudSwitch T="bool" @bind-Value="open" Label="@T("Allow self-registration", "Разрешить самостоятельную регистрацию")" />
+            <MudSwitch T="bool" @bind-Value="open" @bind-Value:after="ClearStatus" Label="@T("Allow self-registration", "Разрешить самостоятельную регистрацию")" />
             @if (open)
             {
-                <ClientPicker Clients="clients" @bind-Value="template" Label="@T("Template for new clients", "Шаблон для новых клиентов")" />
+                <ClientPicker Clients="clients" @bind-Value="template" @bind-Value:after="ClearStatus" Label="@T("Template for new clients", "Шаблон для новых клиентов")" />
                 <p class="hint">@T("Anyone who signs in can create a client without an invitation. Inbounds, limits, access policy and expiry are copied from the template.", "Любой вошедший сможет создать клиента без приглашения. Входы, лимиты, правила доступа и срок действия копируются из шаблона.")</p>
             }
             <div class="actions">
@@ -67,6 +68,8 @@ else if (clients is not null)
         savedInvitations = invitations;
         clients = await PanelData.ClientsAsync();
     }
+
+    private void ClearStatus() => status = null;
 
     private void Save()
     {

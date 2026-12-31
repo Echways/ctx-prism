@@ -104,12 +104,15 @@ public sealed class AccessTests : IDisposable
         Assert.Null(codes.Verify(second, sender.Code));
     }
 
-    [Fact]
-    public async Task Email_retry_clears_the_challenge_but_keeps_the_invitation()
+    [Theory]
+    [InlineData("")]
+    [InlineData("/base")]
+    public async Task Email_retry_clears_the_challenge_but_keeps_the_invitation(string pathBase)
     {
         using var codes = new EmailCodes(new Sender());
         var flow = new AccessFlow(await OpenAsync(), codes, new EphemeralDataProtectionProvider());
         var http = new DefaultHttpContext();
+        http.Request.PathBase = pathBase;
         http.Request.Method = HttpMethods.Post;
         http.Request.ContentType = "application/json";
         var providers = new Dictionary<string, string>();
@@ -120,7 +123,8 @@ public sealed class AccessTests : IDisposable
         http.Request.Headers.Cookie = "__Secure-Prism.Invite=token; __Secure-Prism.Email=challenge";
         http.Request.Form = new FormCollection(new() { ["action"] = "clear" });
         var (_, _, redirect) = await flow.HandleAsync(http, null, providers);
-        Assert.Equal("/cabinet/access", Assert.IsAssignableFrom<Microsoft.AspNetCore.Http.HttpResults.RedirectHttpResult>(redirect).Url);
+        Assert.All(http.Response.Headers.SetCookie, cookie => Assert.Contains($"path={pathBase}/cabinet/access", cookie));
+        Assert.Equal(pathBase + "/cabinet/access", Assert.IsAssignableFrom<Microsoft.AspNetCore.Http.HttpResults.RedirectHttpResult>(redirect).Url);
         Assert.Contains(http.Response.Headers.SetCookie, value => value!.StartsWith("__Secure-Prism.Email="));
         Assert.DoesNotContain(http.Response.Headers.SetCookie, value => value!.StartsWith("__Secure-Prism.Invite="));
     }

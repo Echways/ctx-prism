@@ -42,6 +42,7 @@ public sealed class CabinetPageTests
         Assert.Contains("__RequestVerificationToken", body);
         Assert.Equal(quota.HasValue, body.Contains("<progress"));
         var rendered = WebUtility.HtmlDecode(body);
+        Assert.Contains($"v{PrismUpdates.CurrentVersion}", rendered);
         Assert.Contains(status, rendered);
         if (remaining.HasValue)
             Assert.Contains($"Осталось запросов — <output>{remaining}</output>", rendered);

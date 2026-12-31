@@ -19,15 +19,19 @@ internal sealed class AccessFlow(ProfileStore store, EmailCodes codes, IDataProt
     private const string SetupCookie = "__Secure-Prism.Setup";
     private readonly IDataProtector factor = protection.CreateProtector("Prism.Factor.v1");
 
-    private static CookieOptions Cookie() => new()
-    {
-        Path = Root, Secure = true, HttpOnly = true, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromMinutes(10)
-    };
-
     internal async Task<(CabinetIdentity?, Guid?, IResult)> HandleAsync(HttpContext http, CabinetIdentity? proof,
         IReadOnlyDictionary<string, string> providers)
     {
         var request = http.Request;
+        CookieOptions Cookie() => new()
+        {
+            Path = request.PathBase + Root,
+            Secure = true,
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            MaxAge = TimeSpan.FromMinutes(10)
+        };
+
         var ct = http.RequestAborted;
         if (HttpMethods.IsPost(request.Method) && !request.HasFormContentType)
             return (null, null, Results.StatusCode(StatusCodes.Status415UnsupportedMediaType));
