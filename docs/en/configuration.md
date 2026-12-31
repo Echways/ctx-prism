@@ -6,7 +6,13 @@ See [registration, connected providers, email and second-factor recovery](access
 
 ## Before installation
 
-Serve ctx-ui over HTTPS. Forward `/cabinet/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy. Register a confidential OpenID Connect application for the authorization code flow. Set the exact redirect URI on your public domain to `https://mcp.example.com/cabinet/callback`.
+Serve ctx-ui over HTTPS. Forward `/cabinet/` to ctx-ui and configure trusted proxies when terminating TLS at a reverse proxy.
+
+Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open **Prism → Registration** and [set up sign-in](access.md) by email or via **OAuth → OpenID Connect**. For a dedicated cabinet application, pass `PRISM_EXTENSION_LOGIN=false` or the `PRISM_OIDC_*` settings. ctx-ui 0.2.0 requires a dedicated application.
+
+## Dedicated OIDC application
+
+Register a confidential OpenID Connect application for the authorization code flow. Set the exact redirect URI on your public domain to `https://mcp.example.com/cabinet/callback`.
 
 ## Installer inputs
 

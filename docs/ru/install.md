@@ -4,7 +4,9 @@
 
 ## Требования
 
-Нужны Linux x86_64 или aarch64 с systemd, права root, `curl`, `tar`, `sha256sum`, `runuser`, `useradd`, `unzip`, `jq` и `flock`. Сначала подготовьте [OIDC и HTTPS](configuration.md).
+Нужны Linux x86_64 или aarch64 с systemd, права root, `curl`, `tar`, `sha256sum`, `runuser`, `useradd`, `unzip`, `jq` и `flock`. Сначала подготовьте [HTTPS](configuration.md).
+
+На ctx-ui 0.2.1 и новее установка по умолчанию проходит без OIDC. После установки откройте **Prism → Регистрация** и [настройте вход](access.md) по почте или через **OAuth → OpenID Connect**. Для отдельного приложения кабинета передайте `PRISM_EXTENSION_LOGIN=false` или параметры `PRISM_OIDC_*`. В ctx-ui 0.2.0 отдельное приложение обязательно.
 
 ## Установка и обновление
 

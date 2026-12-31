@@ -74,6 +74,12 @@ jobs:
           sudo scripts/install.sh "v$version" dist
           sudo sha256sum --check "$RUNNER_TEMP/migrated.sha256"
           sudo grep -qx 'CtxUi__Cabinet__Enabled=false' /etc/ctx-ui/ctx-ui.env
+          # Exercise the default setup without a dedicated OIDC application.
+          sudo sed -i "/^CtxUi__Cabinet__/d" /etc/ctx-ui/ctx-ui.env
+          sudo scripts/install.sh "v$version" dist < /dev/null
+          check_cabinet
+          sudo grep -qx "CtxUi__Cabinet__ExtensionLogin=true" /etc/ctx-ui/ctx-ui.env
+          ! sudo grep -Eq "^CtxUi__Cabinet__(Issuer|ClientId|ClientSecret)=" /etc/ctx-ui/ctx-ui.env
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
