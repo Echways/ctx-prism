@@ -19,8 +19,7 @@
         body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui, sans-serif }
         header, main { width: min(46rem, 92%); margin: auto }
         header, section, .row, dl div { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
-        header { padding: 1.5rem 0; border-bottom: 1px solid #ccd5e2 }
-        strong { display: flex; align-items: center; gap: .55rem; font-size: 1.4rem; letter-spacing: -.04em }
+        header { flex-wrap: wrap; padding: 1.5rem 0; border-bottom: 1px solid #ccd5e2 }
         button, a { color: #184db5; font: inherit; font-weight: 600; cursor: pointer }
         button { border: 1px solid #bac9df; border-radius: .6rem; padding: .5rem 1rem; background: white }
         button:hover { background: #e6efff }
@@ -40,7 +39,7 @@
         dd { font-weight: 600 }
         main { padding-bottom: 2rem; overflow-wrap: anywhere }
         section > div { min-width: 0 }
-        article + article { margin-top: 1rem }
+        article + article { margin-top: 1.5rem }
         .hint { margin-bottom: 1rem; padding: 1rem; border-left: .25rem solid #b65b00; background: #fff6ea; color: #693700 }
         .remaining { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap }
         .remaining span { font-weight: 600; color: #172945 }
@@ -60,14 +59,7 @@
 </head>
 <body>
 <header>
-    <strong>
-        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-            <path fill="#2259ce" d="M16 1 32 29H0Z"/>
-            <path fill="#65e0cb" d="M16 1 20 21 0 29Z"/>
-            <path fill="#162f76" d="M0 29 20 21 32 29Z"/>
-        </svg>
-        Prism
-    </strong>
+    <PrismBrand />
     <form method="post" action="@(Http.Request.PathBase)/cabinet/logout?confirm=true">
         <input type="hidden" name="@tokens.FormFieldName" value="@tokens.RequestToken" />
         <button type="submit">Выйти</button>

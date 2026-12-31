@@ -1,12 +1,9 @@
 @page "/ctx-prism/invitations"
-@using Enfilade.Layout
 @inject ProfileStore Store
 @inject IPanelData PanelData
 @inject NavigationManager Navigation
 
-<PageHead Title="@Invitations">
-    <Summary>@T("Give someone access to an existing client.", "Откройте доступ к существующему клиенту.")</Summary>
-</PageHead>
+<PrismHead Title="@Invitations" />
 <div class="settings">
     <section class="group">
         <h2>@T("One-time link", "Одноразовая ссылка")</h2>
@@ -26,7 +23,7 @@
         else
         {
             <ClientPicker Clients="clients" @bind-Value="selected" @bind-Value:after="Clear" />
-            <p class="hint">@T("The recipient confirms their email or signs in with a provider and can see this client’s history. Send the link privately.", "Получатель подтвердит почту или войдёт через провайдера и увидит историю клиента. Отправьте ссылку лично.")</p>
+            <p class="hint">@T("The recipient can see this client’s history after signing in. Send the link privately.", "После входа получатель увидит историю клиента. Отправьте ссылку лично.")</p>
             <p class="hint">@T("Valid for 24 hours. A new link replaces the previous one.", "Ссылка действует 24 часа. Новая ссылка отменяет предыдущую.")</p>
             <div class="actions">
                 <button class="btn-k pigment" disabled="@(selected is null)" @onclick="Issue">@T("Create invitation", "Создать приглашение")</button>

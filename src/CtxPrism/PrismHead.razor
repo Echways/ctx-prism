@@ -1,0 +1,65 @@
+@inject PrismUpdates Updates
+@inject Microsoft.Extensions.Options.IOptions<EnfiladeOptions> Options
+
+<PageHead Title="@Title">
+    <Summary>
+        @if (Options.Value.CheckForUpdates)
+        {
+            <button type="button" class="version version-check" disabled="@checking" @onclick="CheckAsync"
+                    title="@T("Check for updates", "Проверить обновления")">@Label</button>
+            <span role="status">
+                @if (update?.ReleaseNotes is { IsAbsoluteUri: true, Scheme: "https" } notes)
+                {
+                    <a class="link" href="@notes" target="_blank" rel="noopener noreferrer">@T("New release", "Новая версия") @update.Version</a>
+                }
+                else
+                {
+                    @status
+                    @if (failed)
+                    {
+                        <br /><a class="link" href="https://github.com/Echways/ctx-prism/releases/latest" target="_blank" rel="noopener noreferrer">@T("View on GitHub", "Открыть на GitHub")</a>
+                    }
+                }
+            </span>
+        }
+        else
+        {
+            <span>@Label</span>
+        }
+    </Summary>
+</PageHead>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    private static string Label => $"Prism v{PrismUpdates.CurrentVersion}";
+    private VersionUpdate? update;
+    private string? status;
+    private bool checking, failed;
+
+    private async Task CheckAsync()
+    {
+        if (checking)
+            return;
+
+        checking = true;
+        failed = false;
+        update = null;
+        status = T("Checking…", "Проверяем…");
+        try
+        {
+            update = await Updates.CheckAsync(PrismUpdates.CurrentVersion, CancellationToken.None);
+            status = T("Up to date", "Установлена последняя версия");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidDataException
+            or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            failed = true;
+            status = T("Could not check for updates", "Не удалось проверить обновления");
+        }
+        finally
+        {
+            checking = false;
+        }
+    }
+}

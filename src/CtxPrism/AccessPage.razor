@@ -14,9 +14,8 @@
     <style>
         * { box-sizing: border-box }
         body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui,sans-serif }
-        main { margin: 5vh auto; width: min(94%, 30rem); padding: clamp(1rem, 5vw, 2rem); background: white; border-radius: 1.25rem; border: 1px solid #dce3ee }
-        strong { color: #2259ce; font-size: 1.3rem }
-        h1 { font-size: 1.65rem; line-height: 1.2; margin: 1rem 0 }
+        main { margin: 5vh auto; overflow-wrap: anywhere; width: min(92%, 30rem); padding: clamp(1rem, 5vw, 2rem); background: white; border-radius: 1.25rem; border: 1px solid #dce3ee }
+        h1 { font-size: 1.65rem; line-height: 1.2; margin: 1.5rem 0 1rem }
         p { color: #50627b }
         a, button, input, code { border: 1px solid #bac9df; border-radius: .6rem; padding: .7rem; display: block; width: 100%; margin: .55rem 0; font: inherit }
         button, a { text-align: center; text-decoration: none; font-weight: 600; cursor: pointer; color: #184db5; background: white }
@@ -31,7 +30,7 @@
 </head>
 <body>
 <main>
-    <strong>▲ Prism</strong>
+    <PrismBrand />
     <h1>@(Recovery is not null ? "Сохраните резервный код" : Setup is not null ? "Настройка второго фактора" :
         Verified && !Registered ? "Создание профиля" : "Вход в кабинет")</h1>
     @if (Error is not null)
