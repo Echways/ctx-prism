@@ -11,28 +11,48 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Вход в Prism</title>
+    <PrismStyles />
     <style>
-        * { box-sizing: border-box }
-        body { margin: 0; background: #f3f6fa; color: #172945; font: 1rem/1.5 system-ui,sans-serif }
-        main { margin: 5vh auto; overflow-wrap: anywhere; width: min(92%, 30rem); padding: clamp(1rem, 5vw, 2rem); background: white; border-radius: 1.25rem; border: 1px solid #dce3ee }
-        h1 { font-size: 1.65rem; line-height: 1.2; margin: 1.5rem 0 1rem }
-        p { color: #50627b }
-        a, button, input, code { border: 1px solid #bac9df; border-radius: .6rem; padding: .7rem; display: block; width: 100%; margin: .55rem 0; font: inherit }
-        button, a { text-align: center; text-decoration: none; font-weight: 600; cursor: pointer; color: #184db5; background: white }
-        button.primary { color: white; background: #2259ce }
-        label { display: block; margin-top: 1rem }
-        input[type=checkbox] { width: auto; display: inline }
-        code { font-family: monospace; overflow-wrap: anywhere; user-select: all }
-        details { margin-top: 1.5rem }
-        summary { cursor: pointer; color: #184db5 }
-        [role=alert] { color: #9c3511 }
+        body {
+            color: white;
+            background: radial-gradient(120% 90% at 18% 8%, #ffffff12, transparent 62%),
+                radial-gradient(110% 110% at 100% 100%, #00042861, transparent 70%), var(--klein);
+        }
+        main { min-height: 100dvh; position: relative; overflow: hidden; padding: 24px var(--gutter) clamp(100px, 19vw, 340px) }
+        header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: clamp(32px, 8vw, 64px) }
+        h1, header, label, details, p { font: 500 13px/20px Onest, system-ui, sans-serif }
+        form:not([hidden]), label { display: grid; gap: 28px; width: min(320px, 100%) }
+        form > *, label { min-width: 0 }
+        label { gap: 4px; color: #ffffffc2 }
+        label:has([type=checkbox]) { display: flex; align-items: start; gap: 8px }
+        input:not([type=checkbox]) {
+            width: 100%; padding: 7px 11px; border: 1px solid #ffffff80; border-radius: 8px;
+            background: #080c1c29; color: white; font-size: 16px; line-height: 24px;
+        }
+        input:focus { border-color: white }
+        button, a { justify-self: start; color: var(--klein); background: white; line-height: 20px }
+        a { padding: 10px 14px; border-radius: 8px; text-decoration: none }
+        button:hover, a:hover { background: #e8ecfa }
+        button:not(.primary) { padding-inline: 0; background: transparent; color: white; text-decoration: underline }
+        [role=alert], main > p, code, details { max-width: 44ch; margin-bottom: 24px }
+        [role=alert], code { padding: 8px 12px; border-left: 2px solid #ffffffaa; background: #00000024 }
+        code { user-select: all; margin: 0 }
+        details { margin-top: 28px; color: #ffffffcf }
+        details p { margin-top: 12px }
+        .monument {
+            position: absolute; left: calc(var(--gutter) - .06em); bottom: -.235em;
+            font: 200 clamp(116px, 27vw, 500px)/.8 Onest, system-ui, sans-serif;
+            letter-spacing: -.055em; pointer-events: none; user-select: none;
+        }
     </style>
 </head>
 <body>
 <main>
-    <PrismBrand />
-    <h1>@(Recovery is not null ? "Сохраните резервный код" : Setup is not null ? "Настройка второго фактора" :
-        Verified && !Registered ? "Создание профиля" : "Вход в кабинет")</h1>
+    <header>
+        <h1>@(Recovery is not null ? "Сохраните резервный код" : Setup is not null ? "Настройка второго фактора" :
+            Verified && !Registered ? "Создание профиля" : "Вход в кабинет")</h1>
+        <span>v@(PrismUpdates.CurrentVersion)</span>
+    </header>
     @if (Error is not null)
     {
         <p role="alert">@Error</p>
@@ -135,6 +155,7 @@
             form.submit();
         }
     </script>
+    <div class="monument">Prism</div>
 </main>
 </body>
 </html>

@@ -52,7 +52,7 @@ else
                                 <dt>@T("Account subject", "Идентификатор аккаунта")</dt><dd>@binding.Subject</dd>
                                 <dt>@T("ctx-ui client", "Клиент ctx-ui")</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, T("Missing client", "Клиент удалён")) <small>@binding.ClientId</small></dd>
                             </dl>
-                            <button class="btn-k" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">@T("Revoke binding", "Отвязать")</button>
+                            <button class="btn-quiet" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">@T("Revoke binding", "Отвязать")</button>
                         </li>
                     }
                 </ul>

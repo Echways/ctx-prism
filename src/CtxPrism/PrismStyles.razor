@@ -1,0 +1,52 @@
+@using Microsoft.AspNetCore.Http
+<style>
+    @@font-face {
+        font-family: Onest;
+        src: url("@(Http.Request.PathBase)/_content/Enfilade/fonts/onest.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+    }
+    :root {
+        --night: #080c1c;
+        --deep: #0f1530;
+        --rule: #1e2648;
+        --mist: #8a90ab;
+        --light: #eeebe5;
+        --klein: #002fa7;
+        --glow: #4a6cff;
+        --ochre: #e3a63e;
+        --gutter: 16px;
+        color-scheme: dark;
+    }
+    @@media (min-width: 841px) { :root { --gutter: 40px } }
+    @@media (prefers-color-scheme: light) {
+        :root {
+            --night: #f6f4ef;
+            --deep: #ece9e2;
+            --rule: #d9d5cc;
+            --mist: #5a607a;
+            --light: #0f1530;
+            --glow: #2442d6;
+            --ochre: #8a5a00;
+            color-scheme: light;
+        }
+    }
+    * { box-sizing: border-box }
+    body {
+        margin: 0;
+        background: var(--night);
+        color: var(--light);
+        font: 400 15px/24px Onest, system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+    h1, h2, h3, p, dl, dd { margin: 0 }
+    button, input { font: inherit; color: inherit }
+    button, summary { cursor: pointer }
+    button, a { font-size: 13px; font-weight: 600 }
+    button { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 8px }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+</style>
+@code {
+    [CascadingParameter] public HttpContext Http { get; set; } = null!;
+}

@@ -24,7 +24,7 @@ latest_tag() {
 
 if [[ "${1:-}" == --help ]]; then
     echo "Usage: sudo bash install.sh [latest | vX.Y.Z [local-release-directory]]"
-    echo "Defaults to latest Prism. Installs latest ctx-ui only on a new host."
+    echo "Defaults to latest Prism. Installs ctx-ui on new hosts. Interactive online installs offer newer ctx-ui releases [y/N]."
     echo "On ctx-ui 0.2.1+ new installations skip OIDC. Set PRISM_EXTENSION_LOGIN=false for dedicated OIDC."
     echo "Dedicated OIDC setup prompts for PRISM_OIDC_ISSUER, PRISM_OIDC_CLIENT_ID and PRISM_OIDC_CLIENT_SECRET when missing."
     exit 0
@@ -43,17 +43,36 @@ for tool in curl sha256sum unzip jq flock systemctl; do
     command -v "$tool" >/dev/null || fail "required command not found: $tool"
 done
 
-check_ctx_version() {
+read_ctx_version() {
     local installed
     installed="$("$ctx" version)" || fail "could not read the installed ctx-ui version"
     [[ "$installed" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "unexpected ctx-ui version"
-    [[ "$(printf '%s\n' 0.2.0 "$installed" | sort -V | head -n 1)" == 0.2.0 ]] ||
-        fail "ctx-ui $installed lacks cabinet support. Update ctx-ui to 0.2.0 or newer first."
     ctx_version="$installed"
 }
 
+check_ctx_version() {
+    read_ctx_version
+    [[ "$(printf '%s\n' 0.2.0 "$ctx_version" | sort -V | head -n 1)" == 0.2.0 ]] ||
+        fail "ctx-ui $ctx_version lacks cabinet support. Update ctx-ui to 0.2.0 or newer first."
+}
+
+offer_ctx_update() {
+    local ctx_tag latest_ctx_version answer
+    if ! ctx_tag=$(latest_tag ctx-ui); then
+        echo "Skipping optional ctx-ui update check" >&2
+        return
+    fi
+    latest_ctx_version="${ctx_tag#v}"
+    [[ "$ctx_version" != "$latest_ctx_version" &&
+        "$(printf '%s\n' "$ctx_version" "$latest_ctx_version" | sort -V | head -n 1)" == "$ctx_version" ]] || return 0
+    printf 'Update ctx-ui from %s to %s? This restarts ctx-ui. [y/N] ' "$ctx_version" "$latest_ctx_version" >/dev/tty
+    if IFS= read -r answer </dev/tty && [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+        "$ctx" update "$latest_ctx_version" < /dev/null
+    fi
+}
+
 if [[ -x "$ctx" ]]; then
-    check_ctx_version
+    read_ctx_version
     echo "Using installed ctx-ui $ctx_version"
 elif command -v ctx-ui >/dev/null || [[ -e "$ctx" || -e /opt/ctx-ui || -e /etc/ctx-ui ||
     -e /var/lib/ctx-ui || -e /etc/systemd/system/ctx-ui.service ]]; then
@@ -92,6 +111,8 @@ if [[ ! -x "$ctx" ]]; then
     echo "Installing ctx-ui $ctx_tag"
     curl -fsSL --max-time 60 -o "$work/ctx-ui-install.sh" "$ctx_base/install.sh"
     CTX_UI_DOWNLOAD_URL="$ctx_base" bash "$work/ctx-ui-install.sh" --version "${ctx_tag#v}" < /dev/null
+elif [[ $# -lt 2 ]] && (: <> /dev/tty) 2>/dev/null; then
+    offer_ctx_update
 fi
 
 # Serialize with the official ctx-ui update and service commands.

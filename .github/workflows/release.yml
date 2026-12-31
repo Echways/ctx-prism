@@ -20,6 +20,7 @@ jobs:
         run: |
           bash -n scripts/package.sh
           bash -n scripts/install.sh
+          bash tests/install-update.sh
           dotnet test tests/CtxPrism.Tests -c Release
           version=$(dotnet msbuild src/CtxPrism/CtxPrism.csproj -getProperty:Version)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then

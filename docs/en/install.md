@@ -12,7 +12,7 @@ Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open *
 
 On a new host the installer downloads the latest stable [ctx-ui](https://github.com/Echways/ctx-ui/blob/main/docs/en/install.md) and installs it before Prism. Enter the public HTTPS address and listen address when prompted. For automation, set `CTX_UI_PUBLIC_URL` and `CTX_UI_LISTEN` in the installer environment.
 
-An existing official systemd installation stays at its current version. It must support extension API 3.2 and run ctx-ui 0.2.0 or newer. Update older hosts separately before installing Prism.
+For existing official systemd installations, the online installer offers a newer stable ctx-ui when available. Type y to update and restart ctx-ui before installing Prism. Enter skips the update. Local packages, runs without a terminal and failed release checks keep the current version. Prism requires ctx-ui 0.2.0 or newer with extension API 3.2.
 
 ```bash
 curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install.sh | sudo bash
