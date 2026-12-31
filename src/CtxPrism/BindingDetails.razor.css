@@ -1,0 +1,29 @@
+dl {
+    display: grid;
+    flex: 1 1 30rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 12px 24px;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+dd {
+    margin: 0;
+    font-weight: 500;
+}
+
+dt, small {
+    color: var(--mist);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+dd + dt {
+    margin-top: 8px;
+}
+
+small {
+    display: block;
+    font-weight: 400;
+}

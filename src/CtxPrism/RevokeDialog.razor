@@ -1,0 +1,22 @@
+@using MudBlazor
+
+<MudDialog Class="confirm" TitleClass="confirm-head" ContentClass="confirm-body" ActionsClass="confirm-foot">
+    <TitleContent>
+        <h2>@Dialog.Title</h2>
+    </TitleContent>
+    <DialogContent>
+        <BindingDetails Binding="Binding" ClientName="@ClientName" ShowIssuer="true" />
+        <p class="warning">@T("This account will lose cabinet access. MCP client settings stay unchanged.",
+            "Аккаунт потеряет доступ к кабинету. Настройки клиента MCP сохранятся.")</p>
+    </DialogContent>
+    <DialogActions>
+        <button type="button" class="link btn-quiet" @onclick="Dialog.Cancel">@T("Cancel", "Отмена")</button>
+        <button type="button" class="btn-danger" @onclick="() => Dialog.Close(DialogResult.Ok(true))">@T("Revoke binding", "Отвязать")</button>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter, EditorRequired] public ClientProfile Binding { get; set; } = null!;
+    [Parameter] public string? ClientName { get; set; }
+}

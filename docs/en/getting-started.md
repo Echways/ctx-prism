@@ -21,7 +21,7 @@
 
 ## Finish setup
 
-1. Click **Bind account**. Look for **Account bound.** and check the new entry.
+1. Click **Bind account**. Look for **Account bound.** and check the new entry. Search by subject, nickname, issuer, client name or UUID. Results are grouped by issuer. Select **Show more** to see the next ten accounts.
 2. Open [the cabinet](cabinet.md) in a private window with the linked account. Verify the name and limits. Share only the cabinet URL.
 
 The panel follows its selected language (English or Russian). Clients see the cabinet in Russian.

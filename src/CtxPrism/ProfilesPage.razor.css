@@ -1,50 +1,47 @@
+.profile-search {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.profile-search input {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.profile-search .hint:empty {
+    display: none;
+}
+
+.issuer {
+    min-width: 0;
+}
+
+.issuer h3 {
+    padding-block: 4px 12px;
+    margin: 0;
+    font: 500 15px/24px var(--sans);
+    overflow-wrap: anywhere;
+}
+
+.issuer h3 span {
+    margin-inline-end: 8px;
+    color: var(--mist);
+    font-size: 13px;
+}
+
 .profiles {
     list-style: none;
+    margin: 0;
     padding: 0;
 }
 
 .profiles li {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: start;
     flex-wrap: wrap;
-    gap: .75rem;
-    padding-block: 1.5rem;
+    gap: 12px;
+    padding-block: 20px;
     border-top: 1px solid var(--rule);
-}
-
-.profiles dl {
-    display: grid;
-    flex: 1 1 30rem;
-    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-    gap: .75rem 1.5rem;
-    margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.profiles dd {
-    margin: 0;
-    font-weight: 500;
-}
-
-.profiles dt, .profiles small {
-    color: var(--mist);
-    font-size: 13px;
-}
-
-.profiles small {
-    display: block;
-    font-weight: 400;
-}
-
-@media (max-width: 36rem) {
-    .profiles dl {
-        grid-template-columns: minmax(0, 1fr);
-        gap: .25rem;
-    }
-
-    .profiles dd {
-        margin-bottom: .5rem;
-    }
 }

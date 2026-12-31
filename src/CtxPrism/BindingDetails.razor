@@ -1,0 +1,38 @@
+<dl>
+    <div>
+        <dt>@T("Account subject", "Идентификатор аккаунта")</dt>
+        <dd>@Binding.Subject</dd>
+        @if (Binding.Nickname is not null)
+        {
+            <dt>@T("Nickname", "Ник")</dt>
+            <dd>@Binding.Nickname</dd>
+        }
+    </div>
+    @if (ShowIssuer)
+    {
+        <div>
+            <dt>@T("Identity issuer", "Издатель")</dt>
+            <dd>@Binding.Issuer</dd>
+        </div>
+    }
+    <div>
+        <dt>@T("ctx-ui client", "Клиент ctx-ui")</dt>
+        <dd>
+            @if (ClientName is not null)
+            {
+                @ClientName
+            }
+            else
+            {
+                <span class="st warn"><i></i>@T("Missing client", "Клиент удалён")</span>
+            }
+            <small>@Binding.ClientId</small>
+        </dd>
+    </div>
+</dl>
+
+@code {
+    [Parameter, EditorRequired] public ClientProfile Binding { get; set; } = null!;
+    [Parameter] public string? ClientName { get; set; }
+    [Parameter] public bool ShowIssuer { get; set; }
+}
