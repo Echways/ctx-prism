@@ -16,8 +16,10 @@ else
         <details class="provider">
             <summary><span>@T("Bind an account", "Привязать аккаунт")</span></summary>
             <form class="provider-body" @onsubmit="BindAsync" @onsubmit:preventDefault>
-                <MudTextField @bind-Value="issuer" Label="@T("Identity issuer", "Издатель")" Disabled="busy" MaxLength="512" Immediate="true" />
-                <MudTextField @bind-Value="subject" Label="@T("Account subject", "Идентификатор аккаунта")" Disabled="busy" MaxLength="512" Immediate="true" />
+                <p class="hint">@T("Copy iss and sub exactly as provided by the identity provider, including case and trailing slashes.",
+                    "Скопируйте iss и sub из данных провайдера. Сохраните регистр и завершающие косые черты.")</p>
+                <MudTextField @bind-Value="issuer" Label="@T("Identity issuer (iss)", "Издатель (iss)")" Disabled="busy" MaxLength="512" Immediate="true" />
+                <MudTextField @bind-Value="subject" Label="@T("Account subject (sub)", "Идентификатор аккаунта (sub)")" Disabled="busy" MaxLength="512" Immediate="true" />
                 <ClientPicker Clients="clients" @bind-Value="clientId" Disabled="busy" />
                 <div class="actions">
                     <button class="btn-k pigment" type="submit" disabled="@(busy || clients.Count == 0)">@T("Bind account", "Привязать")</button>
@@ -32,31 +34,58 @@ else
         {
             <p role="status">@message</p>
         }
-        <section class="group">
-            <h2>@T("Bound accounts", "Привязанные аккаунты") (@bindings.Count)</h2>
+        <section class="group" aria-labelledby="accounts-heading">
+            <h2 id="accounts-heading">@T("Bound accounts", "Привязанные аккаунты") (@bindings.Count)</h2>
             @if (bindings.Count == 0)
             {
-                <p>@T("No accounts are bound.", "Пока нет привязанных аккаунтов.")</p>
+                <p class="hint">@T("No accounts are bound.", "Пока нет привязанных аккаунтов.")</p>
             }
             else
             {
-                <ul class="profiles">
-                    @foreach (var binding in bindings)
+                var query = search.Trim();
+                var matches = query.Length == 0 ? bindings : bindings.Where(binding =>
+                    Matches(binding, clientNames.GetValueOrDefault(binding.ClientId), query)).ToList();
+                <div class="profile-search">
+                    <input class="line" type="search" autocomplete="off" spellcheck="false"
+                           placeholder="@T("Account, issuer or client", "Аккаунт, издатель или клиент")"
+                           aria-label="@T("Search bound accounts", "Поиск по привязанным аккаунтам")"
+                           @bind="search" @bind:event="oninput" @bind:after="ResetLimit" />
+                    <span class="hint" role="status">@(query.Length > 0 ? T($"Found {matches.Count}", $"Найдено {matches.Count}") : null)</span>
+                </div>
+                @if (matches.Count == 0)
+                {
+                    <div class="actions">
+                        <p class="hint">@T("No matching accounts.", "Аккаунты не найдены.")</p>
+                        <button type="button" class="btn-quiet" @onclick="ClearSearch">@T("Clear search", "Сбросить поиск")</button>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var group in matches.Take(limit).GroupBy(binding => binding.Issuer))
                     {
-                        <li @key="binding.BindingId">
-                            <dl>
-                                @if (binding.Nickname is not null)
+                        <div class="issuer" @key="group.Key">
+                            <h3><span>@T("Identity issuer", "Издатель")</span> @group.Key</h3>
+                            <ul class="profiles">
+                                @foreach (var binding in group)
                                 {
-                                    <dt>@T("Nickname", "Ник")</dt><dd>@binding.Nickname</dd>
+                                    <li @key="binding.BindingId">
+                                        <BindingDetails Binding="binding" ClientName="@clientNames.GetValueOrDefault(binding.ClientId)" />
+                                        <button class="btn-quiet" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">
+                                            @T("Revoke binding", "Отвязать")
+                                        </button>
+                                    </li>
                                 }
-                                <dt>@T("Identity issuer", "Издатель")</dt><dd>@binding.Issuer</dd>
-                                <dt>@T("Account subject", "Идентификатор аккаунта")</dt><dd>@binding.Subject</dd>
-                                <dt>@T("ctx-ui client", "Клиент ctx-ui")</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, T("Missing client", "Клиент удалён")) <small>@binding.ClientId</small></dd>
-                            </dl>
-                            <button class="btn-quiet" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">@T("Revoke binding", "Отвязать")</button>
-                        </li>
+                            </ul>
+                        </div>
                     }
-                </ul>
+                    @if (matches.Count > limit)
+                    {
+                        <div class="actions">
+                            <button type="button" class="btn-quiet" @onclick="() => limit += PageSize">@T("Show more", "Показать ещё")</button>
+                            <span class="hint">@limit / @matches.Count</span>
+                        </div>
+                    }
+                }
             }
         </section>
     </div>
@@ -66,11 +95,30 @@ else
     private IReadOnlyList<ClientSummary>? clients;
     private Dictionary<Guid, string> clientNames = [];
     private IReadOnlyList<ClientProfile> bindings = [];
+    private const int PageSize = 10;
+    private int limit = PageSize;
+    private string search = "";
     private string issuer = "";
     private string subject = "";
     private Guid? clientId;
     private string? message;
     private bool busy;
+
+    internal static bool Matches(ClientProfile binding, string? clientName, string query)
+    {
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+        return binding.Subject.Contains(query, comparison) || binding.Issuer.Contains(query, comparison)
+            || binding.Nickname?.Contains(query, comparison) == true || clientName?.Contains(query, comparison) == true
+            || binding.ClientId.ToString().Contains(query, comparison);
+    }
+
+    private void ResetLimit() => limit = PageSize;
+
+    private void ClearSearch()
+    {
+        search = "";
+        ResetLimit();
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -105,6 +153,7 @@ else
             if (!await Profiles.BindAsync(new ClientProfile(issuer, subject, id)))
                 return T("This account already has a binding. Revoke it before binding it again.", "Аккаунт уже привязан. Сначала отмените текущую привязку.");
 
+            ClearSearch();
             issuer = "";
             subject = "";
             clientId = null;
@@ -114,11 +163,14 @@ else
 
     private async Task RevokeAsync(ClientProfile binding)
     {
-        if (!await Dialogs.ConfirmAsync(
-            T("Revoke binding?", "Отвязать аккаунт?"),
-            T($"The account {binding.Subject} will lose cabinet access. MCP client settings stay unchanged.",
-              $"Аккаунт {binding.Subject} потеряет доступ к кабинету. Настройки клиента MCP сохранятся."),
-            T("Revoke binding", "Отвязать"), true))
+        var parameters = new DialogParameters<RevokeDialog>
+        {
+            { dialog => dialog.Binding, binding },
+            { dialog => dialog.ClientName, clientNames.GetValueOrDefault(binding.ClientId) }
+        };
+        var dialog = await Dialogs.ShowAsync<RevokeDialog>(T("Revoke binding?", "Отвязать аккаунт?"), parameters,
+            new DialogOptions { MaxWidth = MaxWidth.False, CloseOnEscapeKey = true, DefaultFocus = DefaultFocus.FirstChild });
+        if (await dialog.Result is not { Canceled: false })
             return;
 
         await UpdateAsync(async () => await Profiles.RevokeAsync(binding)
