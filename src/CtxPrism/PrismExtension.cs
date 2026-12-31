@@ -26,7 +26,10 @@ public sealed class PrismExtension : IPanelExtension
                 Task.FromResult(services.GetRequiredService<ProfileStore>().Find(identity)?.Stamp));
         context.Services.AddHttpClient<PrismUpdates>(client => client.Timeout = TimeSpan.FromSeconds(10));
         context.Services.AddScoped<IExtensionInitializer, ProfileInitializer>();
-        context.Panel.AddSection<ProfilesPage>(() => "Prism");
+        context.Panel.AddCaption(() => "Prism")
+            .AddSection<InvitationsPage>(() => PrismText.Invitations)
+            .AddSection<ProfilesPage>(() => PrismText.Accounts)
+            .AddSection<RegistrationSettings>(() => PrismText.Registration);
     }
 
     public void MapCabinet(CabinetRoutes routes)

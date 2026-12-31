@@ -1,4 +1,4 @@
-@page "/ctx-prism"
+@page "/ctx-prism/accounts"
 @using Enfilade.Layout
 @using MudBlazor
 @inject PrismUpdates Updates
@@ -7,73 +7,70 @@
 @inject IPanelData PanelData
 @inject ProfileStore Profiles
 
-<PageHead Title="Prism">
+<PageHead Title="@Accounts">
     <Summary>Prism v@(PrismUpdates.CurrentVersion)</Summary>
     <Actions>
         @if (Options.Value.CheckForUpdates)
         {
-            <button type="button" class="btn-k" disabled="@checking" @onclick="CheckAsync">Check for updates</button>
+            <button type="button" class="btn-k" disabled="@checking" @onclick="CheckAsync">@T("Check for updates", "Проверить обновления")</button>
         }
     </Actions>
 </PageHead>
 
 @if (clients is null)
 {
-    <p role="status">Loading client profiles…</p>
+    <p role="status">@T("Loading client profiles…", "Загрузка аккаунтов…")</p>
 }
 else
 {
-    <RegistrationSettings Clients="clients" />
-    <h2>Bind an account</h2>
-    <form class="profile-form" @onsubmit="BindAsync" @onsubmit:preventDefault>
-        <label for="prism-issuer">Identity issuer</label>
-        <input id="prism-issuer" @bind="issuer" disabled="@busy" maxlength="512" spellcheck="false" autocapitalize="off" />
-
-        <label for="prism-subject">Account subject</label>
-        <input id="prism-subject" @bind="subject" disabled="@busy" maxlength="512" spellcheck="false" autocapitalize="off" />
-
-        <label for="prism-client">ctx-ui client</label>
-        <select id="prism-client" @bind="clientId" disabled="@busy">
-            <option value="">Select a client</option>
-            @foreach (var client in clients)
+    <div class="settings">
+        <details class="provider">
+            <summary><span>@T("Bind an account", "Привязать аккаунт")</span></summary>
+            <form class="provider-body" @onsubmit="BindAsync" @onsubmit:preventDefault>
+                <MudTextField @bind-Value="issuer" Label="@T("Identity issuer", "Издатель")" Disabled="busy" MaxLength="512" Immediate="true" />
+                <MudTextField @bind-Value="subject" Label="@T("Account subject", "Идентификатор аккаунта")" Disabled="busy" MaxLength="512" Immediate="true" />
+                <ClientPicker Clients="clients" @bind-Value="clientId" Disabled="busy" />
+                <div class="actions">
+                    <button class="btn-k pigment" type="submit" disabled="@(busy || clients.Count == 0)">@T("Bind account", "Привязать")</button>
+                </div>
+                @if (clients.Count == 0)
+                {
+                    <p class="hint">@T("Create a client in ctx-ui first.", "Сначала создайте клиента в ctx-ui.")</p>
+                }
+            </form>
+        </details>
+        @if (message is not null)
+        {
+            <p role="status">@message</p>
+        }
+        <section class="group">
+            <h2>@T("Bound accounts", "Привязанные аккаунты") (@bindings.Count)</h2>
+            @if (bindings.Count == 0)
             {
-                <option value="@client.Id">@client.Name (@client.Id)</option>
+                <p>@T("No accounts are bound.", "Пока нет привязанных аккаунтов.")</p>
             }
-        </select>
-
-        <button class="btn-k pigment" type="submit" disabled="@(busy || clients.Count == 0)">Bind account</button>
-    </form>
-    @if (clients.Count == 0)
-    {
-        <p>Create a ctx-ui client before binding an account.</p>
-    }
-    <p role="status">@message</p>
-
-    <h2>Bound accounts (@bindings.Count)</h2>
-    @if (bindings.Count == 0)
-    {
-        <p>No accounts are bound.</p>
-    }
-    else
-    {
-        <ul class="profiles">
-            @foreach (var binding in bindings)
+            else
             {
-                <li @key="binding.BindingId">
-                    <dl>
-                        @if (binding.Nickname is not null)
-                        {
-                            <dt>Nickname</dt><dd>@binding.Nickname</dd>
-                        }
-                        <dt>Identity issuer</dt><dd>@binding.Issuer</dd>
-                        <dt>Account subject</dt><dd>@binding.Subject</dd>
-                        <dt>ctx-ui client</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, "Missing client") <small>@binding.ClientId</small></dd>
-                    </dl>
-                    <button class="btn-k" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">Revoke binding</button>
-                </li>
+                <ul class="profiles">
+                    @foreach (var binding in bindings)
+                    {
+                        <li @key="binding.BindingId">
+                            <dl>
+                                @if (binding.Nickname is not null)
+                                {
+                                    <dt>@T("Nickname", "Ник")</dt><dd>@binding.Nickname</dd>
+                                }
+                                <dt>@T("Identity issuer", "Издатель")</dt><dd>@binding.Issuer</dd>
+                                <dt>@T("Account subject", "Идентификатор аккаунта")</dt><dd>@binding.Subject</dd>
+                                <dt>@T("ctx-ui client", "Клиент ctx-ui")</dt><dd>@clientNames.GetValueOrDefault(binding.ClientId, T("Missing client", "Клиент удалён")) <small>@binding.ClientId</small></dd>
+                            </dl>
+                            <button class="btn-k" type="button" disabled="@busy" @onclick="() => RevokeAsync(binding)">@T("Revoke binding", "Отвязать")</button>
+                        </li>
+                    }
+                </ul>
             }
-        </ul>
-    }
+        </section>
+    </div>
 }
 
 @code {
@@ -126,7 +123,7 @@ else
         if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512 ||
             string.IsNullOrWhiteSpace(subject) || subject.Length > 512 || clientId is not Guid id)
         {
-            message = "Enter an identity issuer, an account subject and a client.";
+            message = T("Enter an identity issuer, an account subject and a client.", "Укажите издателя, идентификатор аккаунта и клиента.");
             return Task.CompletedTask;
         }
 
@@ -136,22 +133,22 @@ else
             if (!clientNames.ContainsKey(id))
             {
                 clientId = null;
-                return "The selected client no longer exists.";
+                return T("The selected client no longer exists.", "Выбранный клиент удалён.");
             }
 
             if (!await Profiles.BindAsync(new ClientProfile(issuer, subject, id)))
-                return "This account already has a binding. Revoke it before binding it again.";
+                return T("This account already has a binding. Revoke it before binding it again.", "Аккаунт уже привязан. Сначала отмените текущую привязку.");
 
             issuer = "";
             subject = "";
             clientId = null;
-            return "Account bound.";
+            return T("Account bound.", "Аккаунт привязан.");
         });
     }
 
     private Task RevokeAsync(ClientProfile binding) => UpdateAsync(async () =>
     {
-        return await Profiles.RevokeAsync(binding) ? "Binding revoked." : "This binding has already changed.";
+        return await Profiles.RevokeAsync(binding) ? T("Binding revoked.", "Привязка отменена.") : T("This binding has already changed.", "Привязка уже изменилась.");
     });
 
     private async Task UpdateAsync(Func<Task<string>> update)

@@ -1,0 +1,72 @@
+@page "/ctx-prism/invitations"
+@using Enfilade.Layout
+@inject ProfileStore Store
+@inject IPanelData PanelData
+@inject NavigationManager Navigation
+
+<PageHead Title="@Invitations">
+    <Summary>@T("Give someone access to an existing client.", "Откройте доступ к существующему клиенту.")</Summary>
+</PageHead>
+<div class="settings">
+    <section class="group">
+        <h2>@T("One-time link", "Одноразовая ссылка")</h2>
+        @if (!enabled)
+        {
+            <p class="hint">@T("Enable invitations and choose a sign-in method first.", "Сначала разрешите приглашения и выберите способ входа.")</p>
+            <div class="actions"><a class="btn-k pigment" href="ctx-prism/registration">@T("Set up registration", "Настроить регистрацию")</a></div>
+        }
+        else if (clients is null)
+        {
+            <p role="status">@T("Loading clients…", "Загрузка клиентов…")</p>
+        }
+        else if (clients.Count == 0)
+        {
+            <p class="hint">@T("Create a client in ctx-ui first.", "Сначала создайте клиента в ctx-ui.")</p>
+        }
+        else
+        {
+            <ClientPicker Clients="clients" @bind-Value="selected" @bind-Value:after="Clear" />
+            <p class="hint">@T("The recipient confirms their email or signs in with a provider and can see this client’s history. Send the link privately.", "Получатель подтвердит почту или войдёт через провайдера и увидит историю клиента. Отправьте ссылку лично.")</p>
+            <p class="hint">@T("Valid for 24 hours. A new link replaces the previous one.", "Ссылка действует 24 часа. Новая ссылка отменяет предыдущую.")</p>
+            <div class="actions">
+                <button class="btn-k pigment" disabled="@(selected is null)" @onclick="Issue">@T("Create invitation", "Создать приглашение")</button>
+            </div>
+            @if (link is not null)
+            {
+                <CopyLine Label="@T("Private invitation", "Ссылка для приглашения")" Value="@link" CopyLabel="@T("Copy link", "Скопировать ссылку")" />
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private bool enabled;
+    private IReadOnlyList<ClientSummary>? clients;
+    private Guid? selected;
+    private string? link;
+
+    protected override async Task OnInitializedAsync()
+    {
+        enabled = Store.Policy().Invitations;
+        if (enabled)
+            clients = await PanelData.ClientsAsync();
+    }
+
+    private void Clear() => link = null;
+
+    private void Issue()
+    {
+        if (selected is not Guid id || clients?.Any(c => c.Id == id) != true)
+            return;
+        try
+        {
+            var origin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            link = $"{origin}/cabinet/access#invite={Store.Invite(id)}";
+        }
+        catch (InvalidOperationException)
+        {
+            Clear();
+            enabled = false;
+        }
+    }
+}

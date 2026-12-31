@@ -4,7 +4,9 @@
 
 ## Requirements
 
-Use Linux x86_64 or aarch64 with systemd, root access, `curl`, `tar`, `sha256sum`, `runuser`, `useradd`, `unzip`, `jq` and `flock`. Prepare [OIDC and HTTPS](configuration.md) first.
+Use Linux x86_64 or aarch64 with systemd, root access, `curl`, `tar`, `sha256sum`, `runuser`, `useradd`, `unzip`, `jq` and `flock`. Prepare [HTTPS](configuration.md) first.
+
+Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open **Prism → Registration** and [set up sign-in](access.md) by email or via **OAuth → OpenID Connect**. For a dedicated cabinet application, pass `PRISM_EXTENSION_LOGIN=false` or the `PRISM_OIDC_*` settings. ctx-ui 0.2.0 requires a dedicated application.
 
 ## Install or update
 

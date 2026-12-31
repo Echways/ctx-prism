@@ -25,8 +25,8 @@ latest_tag() {
 if [[ "${1:-}" == --help ]]; then
     echo "Usage: sudo bash install.sh [latest | vX.Y.Z [local-release-directory]]"
     echo "Defaults to latest Prism. Installs latest ctx-ui only on a new host."
-    echo "Set PRISM_EXTENSION_LOGIN=true for a compatible host with extension login and no dedicated OIDC client."
-    echo "Cabinet setup prompts for PRISM_OIDC_ISSUER, PRISM_OIDC_CLIENT_ID and PRISM_OIDC_CLIENT_SECRET when missing."
+    echo "On ctx-ui 0.2.1+ new installations skip OIDC. Set PRISM_EXTENSION_LOGIN=false for dedicated OIDC."
+    echo "Dedicated OIDC setup prompts for PRISM_OIDC_ISSUER, PRISM_OIDC_CLIENT_ID and PRISM_OIDC_CLIENT_SECRET when missing."
     exit 0
 fi
 
@@ -144,9 +144,18 @@ setting() {
 enabled="${cabinet[ctxui__cabinet__enabled]-true}"
 case "${enabled,,}" in
     true)
-        login="${cabinet[ctxui__cabinet__extensionlogin]-${PRISM_EXTENSION_LOGIN:-false}}"
+        # 0.2.0 is the only supported host without extension login.
+        default_login=false
+        if [[ "$ctx_version" != 0.2.0 &&
+              ! -v cabinet[ctxui__cabinet__issuer] && ! -v cabinet[ctxui__cabinet__clientid] &&
+              ! -v cabinet[ctxui__cabinet__clientsecret] &&
+              -z "${PRISM_OIDC_ISSUER:-}${PRISM_OIDC_CLIENT_ID:-}${PRISM_OIDC_CLIENT_SECRET:-}" ]]; then
+            default_login=true
+        fi
+        login="${cabinet[ctxui__cabinet__extensionlogin]-${PRISM_EXTENSION_LOGIN:-$default_login}}"
         [[ "${login,,}" == true || "${login,,}" == false ]] || fail "invalid extension login setting"
         if [[ "${login,,}" == true ]]; then
+            [[ "$ctx_version" != 0.2.0 ]] || fail "extension login requires ctx-ui 0.2.1 or later"
             [[ -v cabinet[ctxui__cabinet__extensionlogin] ]] || additions+=("CtxUi__Cabinet__ExtensionLogin=true")
         else
             setting Issuer ISSUER
@@ -198,7 +207,11 @@ for ((attempt = 0; attempt < 30; attempt++)); do
     if systemctl is-active --quiet ctx-ui && "$ctx" health; then
         echo "ctx-prism $tag installed on ctx-ui $ctx_version"
         if [[ "${enabled,,}" == true ]]; then
-            echo "Bind an account in Prism, then open /cabinet/extensions/ctx-prism/ on your HTTPS domain."
+            if [[ "${login,,}" == true ]]; then
+                echo "Open Prism > Registration to set up email or connect a provider in OAuth before sending invitations."
+            else
+                echo "Bind an account in Prism > Accounts, then open /cabinet/extensions/ctx-prism/ on your HTTPS domain."
+            fi
         fi
         exit 0
     fi

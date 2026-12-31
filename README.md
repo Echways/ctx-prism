@@ -31,13 +31,13 @@ curl -fsSL https://github.com/Echways/ctx-prism/releases/latest/download/install
 
 On a new server the installer sets up the latest stable ctx-ui first. It leaves an existing compatible ctx-ui at its current version. Run the same command again to update Prism.
 
-The cabinet is enabled by default. [Register an OIDC application](docs/en/configuration.md) with the callback `https://mcp.example.com/cabinet/callback` on your domain. The installer prompts for missing credentials and hides the secret. See [requirements and backups](docs/en/install.md).
+Fresh installs on ctx-ui 0.2.1+ skip OIDC by default. After installation, open **Prism → Registration** and [set up sign-in](docs/en/access.md) by email or via **OAuth → OpenID Connect**. For a dedicated cabinet application, pass `PRISM_EXTENSION_LOGIN=false` or the `PRISM_OIDC_*` settings. ctx-ui 0.2.0 requires a dedicated application.
 
 ## Quick start
 
-1. Open **Prism** in the ctx-ui admin panel. Choose a gateway client.
-2. Enter the provider’s exact `iss` and the user’s `sub` for this application. Click **Bind account**.
-3. Share `https://mcp.example.com/cabinet/extensions/ctx-prism/` on your domain. The client signs in and checks their name and limits.
+1. Create a client in ctx-ui and choose a sign-in method in **Prism → Registration**.
+2. Enable one-time invitations and save. Leave self-registration off for invitation-only access.
+3. In **Prism → Invitations**, select the client, create a link and send it privately. It expires in 24 hours.
 
 ## [Documentation](docs/en/README.md)
 
