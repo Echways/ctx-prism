@@ -13,7 +13,7 @@ Open `https://mcp.example.com/cabinet/extensions/ctx-prism/` on the domain your 
 
 ## Activity and devices
 
-Expand **История запросов и устройства**. Hosts supporting `/cabinet/activity` show up to 50 recent calls, seven days of UTC totals and active devices. All accounts linked to the same client share these records. Arguments and response bodies stay private. This requires JavaScript. Select **Повторить** to retry after a temporary failure. No panel API key is needed.
+Expand **История запросов и устройства**. Hosts supporting `/cabinet/activity` show up to 50 recent calls, seven days of UTC totals and active devices. All accounts linked to the same client share these records. Arguments and response bodies stay private. This requires JavaScript. Use **Назад** and **Далее** to page through sections with more than seven entries. Select **Повторить** to retry after a temporary failure. No panel API key is needed.
 
 ## Setup and help
 

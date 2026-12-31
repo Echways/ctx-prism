@@ -1,5 +1,6 @@
 const activity = document.querySelector("#activity");
 const body = document.querySelector("#activity-body");
+const message = document.querySelector("#activity-message");
 
 const dateFmt = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "UTC",
@@ -14,7 +15,7 @@ function cell(row, value) {
   row.append(td);
 }
 
-function section(title, columns, items, renderRow) {
+function section(title, columns, items, renderRow, numeric = []) {
   const sectionEl = document.createElement("div");
   const heading = document.createElement("h3");
   heading.textContent = title;
@@ -26,7 +27,6 @@ function section(title, columns, items, renderRow) {
     sectionEl.append(empty);
     return sectionEl;
   }
-  sectionEl.tabIndex = 0;
   sectionEl.setAttribute("role", "region");
   sectionEl.setAttribute("aria-label", title);
   const table = document.createElement("table");
@@ -35,6 +35,7 @@ function section(title, columns, items, renderRow) {
   for (const column of columns) {
     const th = document.createElement("th");
     th.scope = "col";
+    if (numeric.includes(headerRow.cells.length)) th.className = "number";
     th.textContent = column;
     headerRow.append(th);
   }
@@ -50,13 +51,50 @@ function section(title, columns, items, renderRow) {
       const label = document.createElement("span");
       label.textContent = column;
       label.setAttribute("aria-hidden", "true");
+      if (numeric.includes(index)) row.cells[index].className = "number";
       row.cells[index].prepend(label);
     }
     tbody.append(row);
   }
   table.append(tbody);
+  const pageSize = 7;
+  if (items.length > pageSize) sectionEl.append(pagination(tbody, pageSize));
   sectionEl.append(table);
   return sectionEl;
+}
+
+function pagination(tbody, pageSize) {
+  const controls = document.createElement("div");
+  controls.className = "pages";
+  const range = document.createElement("span");
+  range.setAttribute("role", "status");
+  let start = 0;
+  const previous = document.createElement("button");
+  const next = document.createElement("button");
+  previous.type = next.type = "button";
+  previous.textContent = "Назад";
+  next.textContent = "Далее";
+  function show(offset) {
+    start = offset;
+    const end = Math.min(start + pageSize, tbody.rows.length);
+    for (const row of tbody.rows) {
+      row.hidden = row.sectionRowIndex < start || row.sectionRowIndex >= end;
+    }
+    range.textContent = `${start + 1}–${end} из ${tbody.rows.length}`;
+    previous.disabled = start === 0;
+    next.disabled = end === tbody.rows.length;
+  }
+  previous.onclick = () => {
+    show(start - pageSize);
+    if (previous.disabled) next.focus();
+  };
+  next.onclick = () => {
+    show(start + pageSize);
+    if (next.disabled) previous.focus();
+  };
+  show(0);
+  controls.append(range, previous, next);
+  return controls;
 }
 
 function time(value) {
@@ -105,14 +143,14 @@ function render(data) {
       cell(row, item.durationMs == null ? "—" : `${numberFmt.format(item.durationMs)} мс`);
       cell(row, outcome(item.outcome));
       cell(row, item.status || "—");
-    }),
+    }, [3]),
     section("По дням", ["День", "Вызовы", "Вызовы инструментов", "Ошибки", "Отказы"], days, (row, item) => {
       cell(row, item.day);
       cell(row, numberFmt.format(item.calls ?? 0));
       cell(row, numberFmt.format(item.toolCalls ?? 0));
       cell(row, numberFmt.format(item.errors ?? 0));
       cell(row, numberFmt.format(item.refused ?? 0));
-    }),
+    }, [1, 2, 3, 4]),
     section("Активные устройства", ["Устройство", "Создано", "Последнее использование"], devices, (row, item) => {
       cell(row, item.name);
       cell(row, time(item.createdAt));
@@ -127,7 +165,9 @@ async function loadActivity() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
 
-  body.textContent = "Загрузка истории…";
+  if (body.contains(document.activeElement)) activity.querySelector("summary").focus();
+  body.replaceChildren();
+  message.textContent = "Загрузка истории…";
 
   try {
     const response = await fetch(activity.dataset.url, {
@@ -138,7 +178,7 @@ async function loadActivity() {
     });
 
     if ([401, 403, 404].includes(response.status)) {
-      body.textContent = response.status === 404
+      message.textContent = response.status === 404
         ? "Для просмотра истории обновите ctx-ui."
         : "Сессия истекла или доступ отозван. Войдите заново.";
       return;
@@ -146,11 +186,12 @@ async function loadActivity() {
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     render(await response.json());
+    message.textContent = "История загружена.";
+    message.classList.add("sr-only");
   } catch {
     activity.dataset.loaded = "false";
     body.replaceChildren();
 
-    const message = document.createElement("p");
     message.textContent = "Не удалось загрузить историю. Попробуйте ещё раз.";
 
     const retry = document.createElement("button");
@@ -158,7 +199,7 @@ async function loadActivity() {
     retry.textContent = "Повторить";
     retry.addEventListener("click", loadActivity, { once: true });
 
-    body.append(message, retry);
+    body.append(retry);
   } finally {
     clearTimeout(timeout);
   }
